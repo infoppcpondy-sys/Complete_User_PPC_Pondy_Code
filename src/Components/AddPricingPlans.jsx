@@ -1,0 +1,191 @@
+ 
+
+import React, { useState, useEffect } from 'react'; 
+import 'bootstrap/dist/css/bootstrap.min.css';
+import { Button, Modal } from 'react-bootstrap';
+import axios from 'axios';
+import { useLocation, useNavigate } from 'react-router-dom';
+import hom from "../Assets/addcarimg.png";
+import { FaArrowLeft } from 'react-icons/fa';
+
+
+export default function AddPricingPlans({ phoneNumber: propPhoneNumber, ppcId: propPpcId, onClose }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [hoverIndex, setHoverIndex] = useState(null);
+  const [loadingIndex, setLoadingIndex] = useState(null);
+  const [cardData, setCardData] = useState([]);
+    const [cardBuyerData, setBuyerCardData] = useState([]);
+
+  const [showPopup, setShowPopup] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [message, setMessage] = useState(null);
+
+   const phoneNumber = propPhoneNumber || location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
+  const ppcId = propPpcId || location.state?.ppcId || "";
+
+  useEffect(() => {
+    if (phoneNumber) {
+      axios.post(`${process.env.REACT_APP_API_URL}/record-views`, {
+        phoneNumber,
+        viewedFile: "Pricing Plans",
+        viewTime: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  }, [phoneNumber]);
+
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => setMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+
+
+ const fetchBuyerActivePlans = async () => {
+  try {
+    const response = await axios.get(`${process.env.REACT_APP_API_URL}/buyer-plans-active`);
+    if (response.data.status === "success") {
+      const plans = response.data.plans || [];
+       const plansWithPpcId = plans.map(plan => ({
+        ...plan,
+        ppcId: ppcId,
+      }));
+      setBuyerCardData(plansWithPpcId);
+    } else {
+      setCardData([]);
+      setMessage({ text: "No active plans found", type: "warning" });
+    }
+  } catch (err) {
+    setCardData([]);
+    setMessage({ text: "Failed to load buyer plans", type: "error" });
+  }
+};
+
+
+  useEffect(() => {
+    fetchActivePlans();
+  }, []);
+
+   const fetchActivePlans = async () => {
+    try {
+      const response = await axios.get(`${process.env.REACT_APP_API_URL}/active-plans`);
+       const plansWithPpcId = response.data.map(plan => ({
+        ...plan,
+        ppcId: ppcId,
+      }));
+      setCardData(plansWithPpcId);
+    } catch (err) {
+      setMessage({ text: "Failed to load plans", type: "error" });
+    }
+  };
+
+  const confirmPlanSelection = (card, index) => {
+    setSelectedPlan({ card, index });
+    setShowPopup(true);
+  };
+
+
+
+const handleConfirmPlan = async () => {
+  if (!selectedPlan) return;
+  const { card, index } = selectedPlan;
+
+  const ppcIdNum = Number(card.ppcId);
+  if (!phoneNumber || isNaN(ppcIdNum)) {
+    setMessage({ text: "Missing or invalid phone number or PPC ID", type: "error" });
+    return;
+  }
+
+  setLoadingIndex(index);
+  setShowPopup(false);
+};
+
+  const handleBackNavigation = () => {
+    navigate("/mobileviews");
+  };
+
+  return (
+    <div className="container d-flex align-items-center justify-content-center p-0">
+      <div className="d-flex flex-column align-items-center justify-content-center m-0" style={{ maxWidth: '500px', width: '100%' }}>
+        <div className="row g-2 w-100">
+
+           <div className="d-flex align-items-center w-100 p-2" style={{ background: "#EFEFEF" }}>
+                    <button
+                      onClick={handleBackNavigation}
+                      className="pe-5"
+                      style={{
+                        backgroundColor: '#f0f0f0',
+                        border: 'none',
+                        padding: '10px 20px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center'
+                      }}
+                    >
+                      <FaArrowLeft style={{ color: '#30747F' }} />
+                    </button>
+                    <h3 className="m-0" style={{ fontSize: "16px" }}>Upgrade Your Plan</h3>
+                  </div>
+          
+                  <h2 className='mb-2' style={{ textAlign: "center", color: "#009BC5", fontSize: "20px" }}>Upgrade Membership</h2>
+          
+           <img src={hom} alt="pricing" className="w-100 mt-2" />
+
+          {message && (
+            <p className="text-bold mt-2" style={{ color: message.type === "success" ? "green" : "red", textAlign: "center" }}>
+              {message.text}
+            </p>
+          )}
+
+          <div className="text-center mb-3">
+            <p className="lead mb-1 pt-3" style={{ fontSize: "16px" }}>Start being a celebrity with our</p>
+            <p className="lead" style={{ fontSize: "16px" }}>premium subscription plans</p>
+          </div>
+
+          <div className="row justify-content-center">
+            {cardData.map((card, index) => (
+              <div key={index} className="col-12 d-flex justify-content-center mb-4 p-0">
+                <div
+                  className="card shadow-lg rounded-3 border-0"
+                  style={{
+                    width: '72%',
+                    backgroundColor: '#ADD9E6',
+                    transition: 'background-color 0.3s ease'
+                  }}
+                  onMouseEnter={() => setHoverIndex(index)}
+                  onMouseLeave={() => setHoverIndex(null)}
+                >
+                  <div className="card-body">
+                    <h4 className="card-title text-start text-white"><strong>{card.name}</strong></h4>
+                    <p className="text-muted text-start" style={{ fontSize: "19px" }}>{card.packageType}</p>
+                     <h3 className="text-start text-danger" style={{ fontSize: '1.5rem' }}>₹ {card.price}</h3>
+                    <p className="text-start text-white mb-4" style={{ fontSize: '14px' }}>
+                      /{card.durationDays} Days / {card.numOfCars} Property{card.numOfCars > 1 ? 's' : ''}
+                    </p>
+                    <h3 className="mb-2 text-start text-dark" style={{ fontSize: '20px' }}> Featured Ads</h3>
+                    <p className="text-muted text-start">{card.description}</p>
+                    <h3 className="display-4 mb-4 text-start text-white" style={{ fontSize: '16px' }}>{card.featuredAds} FEATURED ADS</h3>
+                  
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+           <Modal show={showPopup} onHide={() => setShowPopup(false)} centered>
+            <Modal.Body className="text-center">
+              <p>Are you sure you want to select this plan?</p>
+              <Button style={{ background: "#2F747F", fontSize: "13px", border: "none" }} onClick={handleConfirmPlan}>Yes</Button>
+              <Button className="ms-3" style={{ background: "#FF0000", fontSize: "13px", border: "none" }} onClick={() => setShowPopup(false)}>No</Button>
+            </Modal.Body>
+          </Modal>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
+
