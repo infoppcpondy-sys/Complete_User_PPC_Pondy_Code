@@ -57,6 +57,12 @@ const [photoProgress, setPhotoProgress] = useState(0);
 const [photoloading, setPhotoUploading] = useState(false); // ⬅️ add this at top if not already
 const [uploadSuccess, setUploadSuccess] = useState(false);
 const [photoUploadSuccess, setPhotoUploadSuccess] = useState(false);
+const [isCompressing, setIsCompressing] = useState(false);
+const [compressionProgress, setCompressionProgress] = useState(0);
+const [compressionStatus, setCompressionStatus] = useState(""); // For compression progress message
+const [isVideoCompressing, setIsVideoCompressing] = useState(false);
+const [videoCompressionProgress, setVideoCompressionProgress] = useState(0);
+const [compressingVideoName, setCompressingVideoName] = useState("");
 
     const [currentStep, setCurrentStep] = useState(1);
       
@@ -774,14 +780,69 @@ const formattedUpdatedAt = formData.updatedAt
   useEffect(() => {
     fetchDropdownData();
   }, []);
+
+// Compress image to target file size (30KB) with progress tracking
+const compressImageToSize = (blob, targetSizeKB = 30, onProgressUpdate = null) => {
+  return new Promise((resolve) => {
+    let quality = 0.9;
+    const targetSizeBytes = targetSizeKB * 1024;
+    let currentBlob = blob;
+    const initialSize = blob.size;
+    let iterationCount = 0;
+    const maxIterations = 8; // quality goes from 0.9 to 0.1 (8 steps)
+
+    const compressRecursive = () => {
+      if (currentBlob.size <= targetSizeBytes || quality <= 0.1) {
+        if (onProgressUpdate) onProgressUpdate(100);
+        resolve(currentBlob);
+        return;
+      }
+
+      quality -= 0.1;
+      iterationCount++;
+
+      // Calculate progress (0-100)
+      const compressionProgress = Math.min(50 + (iterationCount / maxIterations) * 50, 99);
+      if (onProgressUpdate) onProgressUpdate(compressionProgress);
+
+      const canvas = document.createElement('canvas');
+      const img = new Image();
+
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        canvas.toBlob(
+          (blob) => {
+            currentBlob = blob;
+            compressRecursive();
+          },
+          'image/jpeg',
+          quality
+        );
+      };
+
+      img.src = URL.createObjectURL(currentBlob);
+    };
+
+    if (currentBlob.size > targetSizeBytes) {
+      if (onProgressUpdate) onProgressUpdate(50); // Initial progress
+      compressRecursive();
+    } else {
+      if (onProgressUpdate) onProgressUpdate(100);
+      resolve(currentBlob);
+    }
+  });
+};
  
 const handlePhotoUpload = async (e) => {
   const files = Array.from(e.target.files);
-  const maxSize = 50 * 1024 * 1024; // 10MB
+  const maxSize = 10 * 1024 * 1024;  
 
   if (!files.length) return;
 
-  // Check size
   for (let file of files) {
     if (file.size > maxSize) {
       alert("File size exceeds the 10MB limit");
@@ -789,7 +850,6 @@ const handlePhotoUpload = async (e) => {
     }
   }
 
-  // Check total photo count
   if (photos.length + files.length > 15) {
     alert("Maximum 15 photos can be uploaded.");
     return;
@@ -797,31 +857,31 @@ const handlePhotoUpload = async (e) => {
 
   setPhotoUploading(true);
   setPhotoProgress(0);
-  setPhotoUploadSuccess(false); // reset
+  setPhotoUploadSuccess(false);
+  setCompressionStatus("Preparing images...");  
 
   try {
-    // Simulate upload progress (replace with API later)
     let percent = 0;
     const interval = setInterval(() => {
-      percent += 10;
-      setPhotoProgress(percent);
-
-      if (percent >= 100) {
+      percent += 5;
+      if (percent >= 45) {
         clearInterval(interval);
+        setCompressionStatus("Adding watermark...");
+      } else {
+        setPhotoProgress(percent);
       }
-    }, 200);
+    }, 150);
 
-    await new Promise((resolve) => setTimeout(resolve, 2000)); // simulate delay
+    await new Promise((resolve) => setTimeout(resolve, 1500));  
 
-    // Watermarking
     const watermarkedImages = await Promise.all(
       files.map((file) => {
-        return new Promise((resolve) => {
+        return new Promise(async (resolve) => {
           const reader = new FileReader();
 
           reader.onload = (event) => {
             const img = new Image();
-            img.onload = () => {
+            img.onload = async () => {
               const canvas = document.createElement("canvas");
               const ctx = canvas.getContext("2d");
 
@@ -830,7 +890,6 @@ const handlePhotoUpload = async (e) => {
 
               ctx.drawImage(img, 0, 0);
 
-              // Watermark settings
               const watermarkText = "PPC Pondy";
               const fontSize = Math.max(24, Math.floor(canvas.width / 15));
               ctx.font = `bold ${fontSize}px Arial`;
@@ -840,21 +899,36 @@ const handlePhotoUpload = async (e) => {
               const centerX = canvas.width / 2;
               const centerY = canvas.height / 2;
 
-              // White outline
               ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
               ctx.lineWidth = 4;
               ctx.strokeText(watermarkText, centerX, centerY);
 
-              // Black fill
               ctx.fillStyle = "rgba(224, 223, 223, 0.9)";
               ctx.fillText(watermarkText, centerX, centerY);
 
-              canvas.toBlob((blob) => {
-                const watermarkedFile = new File([blob], file.name, {
-                  type: file.type,
+              canvas.toBlob(async (blob) => {
+                // Compress the watermarked image to 30KB with progress tracking
+                setCompressionStatus("Compressing image...");
+                const compressedBlob = await compressImageToSize(blob, 30, (progress) => {
+                  const totalProgress = Math.min(45 + (progress / 2), 99);
+                  setPhotoProgress(totalProgress);
+                  
+                  // Update status based on compression progress
+                  if (progress < 30) {
+                    setCompressionStatus("Compressing image... (30%)");
+                  } else if (progress < 60) {
+                    setCompressionStatus("Compressing image... (60%)");
+                  } else if (progress < 90) {
+                    setCompressionStatus("Compressing image... (90%)");
+                  } else {
+                    setCompressionStatus("Finalizing...");
+                  }
+                });
+                const watermarkedFile = new File([compressedBlob], file.name, {
+                  type: 'image/jpeg',
                 });
                 resolve(watermarkedFile);
-              }, file.type);
+              }, 'image/jpeg', 0.9);
             };
 
             img.src = event.target.result;
@@ -865,15 +939,19 @@ const handlePhotoUpload = async (e) => {
       })
     );
 
+    setCompressionStatus("Upload complete!");
+    setPhotoProgress(100);
     setPhotos([...photos, ...watermarkedImages]);
     setSelectedFiles(watermarkedImages);
     setSelectedPhotoIndex(0);
+    setPhotoProgress(100);
+    setCompressionStatus("");
 
-    // Success message
     setPhotoUploadSuccess(true);
     setTimeout(() => setPhotoUploadSuccess(false), 2000);
   } catch (error) {
     console.error("Photo upload failed:", error);
+    setCompressionStatus("");
   } finally {
     setPhotoUploading(false);
   }
@@ -1674,7 +1752,12 @@ const isReadOnly = true; // set true to make it readonly
       size="sm"
       style={{ color: "#2e86e4", marginRight: "5px" }}
     />
-    Uploading... {photoProgress}%
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+      <span>{compressionStatus || `Uploading... ${photoProgress}%`}</span>
+      <div style={{ width: '200px', height: '5px', backgroundColor: '#e0e0e0', borderRadius: '3px', overflow: 'hidden' }}>
+        <div style={{ width: `${photoProgress}%`, height: '100%', backgroundColor: '#2e86e4', transition: 'width 0.3s ease' }}></div>
+      </div>
+    </div>
   </>
 ) : photoUploadSuccess ? (
   <span style={{ color: "green" }}>✅ Successfully uploaded</span>
@@ -1755,14 +1838,21 @@ onClick={() => removePhoto(index)}>
                 }}
               />
     
-{videoloading ? (
+{videoloading || isVideoCompressing ? (
   <>
     <Spinner
       animation="border"
       size="sm"
       style={{ color: "#2e86e4", marginRight: "5px" }}
     />
-    Uploading... {progress}%
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+      <span>{isVideoCompressing ? `Compressing: ${compressingVideoName}` : `Uploading... ${progress}%`}</span>
+      {isVideoCompressing && (
+        <div style={{ width: '200px', height: '5px', backgroundColor: '#e0e0e0', borderRadius: '3px', overflow: 'hidden' }}>
+          <div style={{ width: `${videoCompressionProgress}%`, height: '100%', backgroundColor: '#2e86e4', transition: 'width 0.3s ease' }}></div>
+        </div>
+      )}
+    </div>
   </>
 ) : uploadSuccess ? (
   <span style={{ color: "green" }}>✅ Successfully uploaded</span>

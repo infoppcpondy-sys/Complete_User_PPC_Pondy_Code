@@ -233,281 +233,422 @@ navigate('/mobileviews');
   }
 
   return (
-    
-    <div className="container p-0" style={{ maxWidth: '1000px'}}>
-  <div className="row align-items-center shadow" style={{ borderRadius: '12px', overflow: 'hidden', backgroundColor: '#CDE5F7' , height:"400px"}}>
-    {/* Left: Form */}
-    <div className="col-12 col-md-6 p-4">
-      {/* Your form logic here */}
-      {!isOtpSent ? (
+    <div
+      style={{
+        height: 'auto',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '10px',
+        backgroundColor: 'white',
+      }}
+    >
+      <div
+        style={{
+          maxWidth: '1000px',
+          width: '100%',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+          borderRadius: '20px',
+          overflow: 'hidden',
+          boxShadow: '0 10px 40px rgba(0, 0, 0, 0.1)',
+        }}
+      >
+        {/* Left: Form Section */}
         <div
-  className="d-flex justify-content-center align-items-center"
->
-  <div
-    // className="p-4 shadow rounded"
-    style={{
-      backgroundColor: 'transparent',
-      width: '100%',
-      textAlign: 'center',
-    }}
-  >
-    <h4 className='mb-3' style={{color:"#001F3F"}}>Login</h4>
-         <Form onSubmit={handleSendOtp}>
+          style={{
+            backgroundColor: '#ffffff',
+            padding: '30px 25px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+          }}
+        >
+          {!isOtpSent ? (
+            <>
+              <h2 style={{ color: '#001F3F', fontWeight: '700', marginBottom: '10px' }}>
+                Hello!
+              </h2>
+              <p style={{ color: '#666', marginBottom: '35px', fontSize: '16px' }}>
+                Sign in to your account
+              </p>
 
-<div className="d-flex justify-content-center">
+              <Form onSubmit={handleSendOtp}>
+                <Form.Group controlId="phoneInput" className="mb-4">
+                  <InputGroup>
+                    <InputGroup.Text
+                      style={{
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        borderBottom: '2px solid #2563eb',
+                      }}
+                    >
+                      <Flag
+                        code={selectedCountry}
+                        style={{ width: '20px', marginRight: '8px' }}
+                      />
+                    </InputGroup.Text>
+                    <Form.Select
+                      value={selectedCountry}
+                      onChange={handleCountryChange}
+                      style={{
+                        width: 'auto',
+                        maxWidth: '70px',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        borderBottom: '2px solid #2563eb',
+                        color: '#666',
+                        fontWeight: '600',
+                      }}
+                    >
+                      {countryCodes.map((country) => (
+                        <option key={country.code} value={country.flag}>
+                          ({country.country}) {country.code}
+                        </option>
+                      ))}
+                    </Form.Select>
+                    <Form.Control
+                      type="number"
+                      placeholder="Enter Mobile No"
+                      value={phoneNumber}
+                      onChange={handlePhoneNumberChange}
+                      required
+                      ref={phoneInputRef}
+                      style={{
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        borderBottom: '2px solid #2563eb',
+                        color: '#666',
+                        fontWeight: '600',
+                        outline: 'none',
+                      }}
+                    />
+                  </InputGroup>
+                </Form.Group>
 
-                          <Form.Group controlId="countryCode">
-    <InputGroup >
-                              <InputGroup.Text className="border-0" style={{ backgroundColor: "transparent", }}>
-                                <Flag code={selectedCountry} style={{ width: '20px', marginRight: '8px' }} />
-                              </InputGroup.Text>
-                              <Form.Select
-                                value={selectedCountry}
-                                onChange={handleCountryChange}
-                                aria-label="Select Country"
-                                className="custom-background small-input fw-normal "
-                                style={{
-                                  width: 'auto', maxWidth: '70px',
-                                  backgroundColor: "transparent",
-                                  outline: "none",
-                                  borderLeft: "none",
-                                  borderRight: "none",
-                                  borderBottom: "1px solid grey",
-                                  background: "transparent",
-                                  color: "grey",
-                                  fontWeight: "bold",
-                                  borderTop: "none",
-                                  cursor: "pointer",
-                                  padding: "5px 5px"
-                                }}
-                                onFocus={(e) =>
-                                  Object.assign(e.target.style, {
-                                    outline: "none",
-                                    boxShadow: "none",
-                                    background: "none",
-                                    color: "grey",
-                                  })
-                                }
-                              >
-                                {countryCodes.map((country) => (
-                                  <option className="text-dark" key={country.code} value={country.flag}>
-                                    ({country.country}) {country.code}
-                                  </option>
-                                ))}
-                              </Form.Select>
-                              <Form.Control
-                                type="number"
-                                placeholder="Enter Mobile No"
-                                value={phoneNumber}
-                                onChange={handlePhoneNumberChange}
-                                required
-                                ref={phoneInputRef}
-                                className="custom-background small-input fw-normal rounded-0"
-                                style={{
-                                  width: 'auto', maxWidth: '140px',
-                                  backgroundColor: "transparent",
-                                  outline: "none",
-                                  borderLeft: "none",
-                                  borderRight: "none",
-                                  borderBottom: "1px solid grey",
-                                  background: "transparent",
-                                  color: "grey",
-                                  fontWeight: "bold",
-                                  borderTop: "none",
-                                  cursor: "pointer",
-                                  appearance: 'textfield',
-                                  MozAppearance: 'textfield',
-                                  WebkitAppearance: 'none'
-                                }}
-                                onFocus={(e) =>
-                                  Object.assign(e.target.style, {
-                                    outline: "none",
-                                    boxShadow: "none",
-                                    background: "none",
-                                    color: "grey",
-                                  })
-                                }
-                              />
-                            </InputGroup>
-                          </Form.Group>
-                          </div>
-                          <style>
-                            {`
-                              input[type="number"]::-webkit-inner-spin-button,
-                              input[type="number"]::-webkit-outer-spin-button {
-                                -webkit-appearance: none;
-                                margin: 0;
-                              }
-                            `}
-                          </style>
-                          <div className="d-flex justify-content-center">
-                            <Button type="submit" style={{ backgroundColor: "#250EF0", border: "none" }} className="btn w-50 btn-small mx-2">
-                              LOGIN
-                            </Button>
-                          </div>
-                        </Form>
-                        </div>
-                                                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '30px',
+                    fontSize: '14px',
+                  }}
+                >
+                  <label style={{ marginBottom: '0', cursor: 'pointer' }}>
+                    <input type="checkbox" style={{ marginRight: '8px' }} />
+                    <span style={{ color: '#666' }}>Remember me</span>
+                  </label>
+                  <a
+                    href="#!"
+                    style={{
+                      color: '#2563eb',
+                      textDecoration: 'none',
+                      fontWeight: '600',
+                    }}
+                  >
+                    Forgot password?
+                  </a>
+                </div>
 
-      ) : (
+                <Button
+                  type="submit"
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    backgroundColor: '#2563eb',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontWeight: '700',
+                    fontSize: '16px',
+                    marginBottom: '20px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  LOGIN
+                </Button>
 
-        <Form onSubmit={handleVerifyOtp}>
-            
-                           <p className='text-center' style={{color:"blue"}}> Login Number: {phoneNumber}   <span
-                             type="button"
-                             onClick={handleEdit}
-                           >
-                             <RiEdit2Fill color="#001F3F" size={28} style={{ fontWeight: "bold" }} />
-                             Edit
-                           </span></p>
-       
-                           <Form.Group className="mb-3" controlId="otp">
-                             <Form.Control
-                               type="number"
-                               placeholder="Enter OTP"
-                               value={otp}
-                               onChange={(e) => setOtp(e.target.value)}
-                               disabled={isDisabled}
-                               required
-                               className="custom-background small-input fw-normal  rounded-0"
-                               style={{
-                                 width: '100%',
-                                 backgroundColor: "transparent",
-                                 outline: "none",
-                                 borderLeft: "none",
-                                 borderRight: "none",
-                                 borderBottom: "1px solid grey",
-                                 background: "transparent",
-                                 color: "grey",
-                                 fontWeight: "bold",
-                                 borderTop: "none",
-                                 cursor: "pointer",
-                                 appearance: 'textfield',
-                                 MozAppearance: 'textfield',
-                                 WebkitAppearance: 'none'
-                               }}
-                               onFocus={(e) =>
-                                 Object.assign(e.target.style, {
-                                   outline: "none",
-                                   boxShadow: "none",
-                                   background: "none",
-                                   color: "grey",
-                                 })
-                               }
-                             />
-                           </Form.Group>
-                           <style>
-                             {`
-                               input[type="number"]::-webkit-inner-spin-button,
-                               input[type="number"]::-webkit-outer-spin-button {
-                                 -webkit-appearance: none;
-                                 margin: 0;
-                               }
-                             `}
-                           </style>
-       
-                           {canResendOtp && (
-                             <div className="d-flex justify-content-center">
-                               <Button style={{ backgroundColor: "white", border: "1px solid #001F3F", color: "#001F3F" }} onClick={handleResendOtp} className="w-50 mt-2">
-                                 RESEND OTP
-                               </Button>
-                             </div>
-                           )}
-                           {otpTimer > 0 && !canResendOtp && (
-                             <p className="text-center mt-2">Resend OTP in {otpTimer} seconds</p>
-                           )}
-                           <div className="d-flex justify-content-center">
-                             <Button type="submit" style={{ backgroundColor: "#001F3F", border: "2px solid #001F3F" }} className="btn-small w-50">
-                               VERIFY OTP
-                             </Button>
-                           </div>
-                           <div className='text-center'>
-                             <label>
-                               <input
-                                 type="checkbox"
-                                 checked={isChecked}
-                                 onChange={handleCheckboxChange}
-                               />
-                             </label>
-                             <span
-                               onClick={() => setShowPopup(true)}
-                               style={{
-                                 cursor: 'pointer',
-                                 fontSize: '16px',
-                               }}
-                             >
-                               i agree with terms & conditions Privacy Policy
-                             </span>
-       
-                             {showPopup && (
-                               <div
-                                 style={{
-                                   position: 'fixed',
-                                   top: '0',
-                                   left: '0',
-                                   height: '100vh',
-                                   backgroundColor: '#fff',
-                                   color: 'black',
-                                   display: 'flex',
-                                   alignItems: 'center',
-                                   justifyContent: 'center',
-                                   zIndex: 1000,
-                                   overflow: "hidden"
-                                 }}
-                               >
-                                 <div
-                                   style={{
-                                     maxHeight: '100%',
-                                     overflowY: 'auto',
-                                     width: '100%',
-                                     padding: '20px',
-                                     borderRadius: '10px',
-                                     boxShadow: '0 4px 8px rgba(0, 0, 0, 0.3)',
-                                     minWidth: '300px',
-                                     textAlign: 'center',
-                                   }}
-                                 >
-                                   <PrivacyPolicyWeb />
-                                   <button
-                                     onClick={() => setShowPopup(false)}
-                                     style={{
-                                       position: 'absolute',
-                                       top: '10px',
-                                       left: '10px',
-                                       padding: '6px 12px',
-                                       backgroundColor: '#EFEFEF',
-                                       color: 'black',
-                                       border: 'none',
-                                       borderRadius: '4px',
-                                       cursor: 'pointer',
-                                     }}
-                                   >
-                                     <FaArrowLeft /> <span className="m-0 ms-3">Privacy Policy</span>
-                                   </button>
-                                 </div>
-                               </div>
-                             )}
-                           </div>
-                         </Form>
+                <p style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
+                  Don't have an account?{' '}
+                  <a
+                    href="#!"
+                    style={{
+                      color: '#2563eb',
+                      textDecoration: 'none',
+                      fontWeight: '700',
+                    }}
+                  >
+                    Create
+                  </a>
+                </p>
+              </Form>
+            </>
+          ) : (
+            <>
+              <h3
+                style={{
+                  color: '#001F3F',
+                  fontWeight: '700',
+                  marginBottom: '30px',
+                  textAlign: 'center',
+                }}
+              >
+                Verify OTP
+              </h3>
 
-      )}
-                      <ToastContainer />
-      
+              <p
+                style={{
+                  textAlign: 'center',
+                  color: '#666',
+                  marginBottom: '20px',
+                  fontSize: '14px',
+                }}
+              >
+                Login Number: {phoneNumber}{' '}
+                <span
+                  type="button"
+                  onClick={handleEdit}
+                  style={{ cursor: 'pointer', marginLeft: '10px' }}
+                >
+                  <RiEdit2Fill
+                    color="#2563eb"
+                    size={20}
+                    style={{ fontWeight: 'bold' }}
+                  />
+                </span>
+              </p>
+
+              <Form onSubmit={handleVerifyOtp}>
+                <Form.Group className="mb-4" controlId="otp">
+                  <Form.Control
+                    type="number"
+                    placeholder="Enter OTP"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    disabled={isDisabled}
+                    required
+                    style={{
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      borderBottom: '2px solid #2563eb',
+                      color: '#666',
+                      fontWeight: '600',
+                      outline: 'none',
+                      padding: '10px 0',
+                    }}
+                  />
+                </Form.Group>
+
+                {canResendOtp && (
+                  <Button
+                    onClick={handleResendOtp}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      backgroundColor: 'transparent',
+                      border: '2px solid #2563eb',
+                      color: '#2563eb',
+                      borderRadius: '8px',
+                      fontWeight: '600',
+                      marginBottom: '15px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    RESEND OTP
+                  </Button>
+                )}
+                {otpTimer > 0 && !canResendOtp && (
+                  <p
+                    style={{
+                      textAlign: 'center',
+                      color: '#2563eb',
+                      marginBottom: '20px',
+                      fontSize: '13px',
+                    }}
+                  >
+                    Resend OTP in {otpTimer} seconds
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    backgroundColor: '#2563eb',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontWeight: '700',
+                    fontSize: '16px',
+                    marginBottom: '20px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  VERIFY OTP
+                </Button>
+
+                <div
+                  style={{
+                    textAlign: 'center',
+                  }}
+                >
+                  <label style={{ marginRight: '8px' }}>
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={handleCheckboxChange}
+                    />
+                  </label>
+                  <span
+                    onClick={() => setShowPopup(true)}
+                    style={{
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      color: '#666',
+                    }}
+                  >
+                    i agree with terms & conditions Privacy Policy
+                  </span>
+
+                  {showPopup && (
+                    <div
+                      style={{
+                        position: 'fixed',
+                        top: '0',
+                        left: '0',
+                        height: '100vh',
+                        backgroundColor: '#fff',
+                        color: 'black',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 1000,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          maxHeight: '100%',
+                          overflowY: 'auto',
+                          width: '100%',
+                          padding: '20px',
+                          borderRadius: '10px',
+                          boxShadow: '0 4px 8px rgba(0, 0, 0, 0.3)',
+                          minWidth: '300px',
+                          textAlign: 'center',
+                        }}
+                      >
+                        <PrivacyPolicyWeb />
+                        <button
+                          onClick={() => setShowPopup(false)}
+                          style={{
+                            position: 'absolute',
+                            top: '10px',
+                            left: '10px',
+                            padding: '6px 12px',
+                            backgroundColor: '#EFEFEF',
+                            color: 'black',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <FaArrowLeft /> <span className="m-0 ms-3">Privacy Policy</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Form>
+            </>
+          )}
+
+          <ToastContainer />
+        </div>
+
+        {/* Right: Welcome Section */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '30px 25px',
+            color: 'white',
+            minHeight: 'auto',
+          }}
+        >
+          <style>
+            {`
+              @keyframes floatingAnimation {
+                0%, 100% {
+                  transform: translateY(0px);
+                }
+                50% {
+                  transform: translateY(-15px);
+                }
+              }
+              .floating-icon {
+                animation: floatingAnimation 2s ease-in-out infinite;
+              }
+            `}
+          </style>
+          <div
+            className="floating-icon"
+            style={{
+              width: '80px',
+              height: '80px',
+              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '30px',
+              backdropFilter: 'blur(10px)',
+            }}
+          >
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="white"
+              strokeWidth="2"
+            >
+              <circle cx="7" cy="12" r="4" />
+              <path d="M11 12h8M18 9l3-3" />
+              <path d="M21 6l0 4l-4 0" />
+            </svg>
+          </div>
+
+          <h2
+            style={{
+              fontSize: '32px',
+              fontWeight: '700',
+              marginBottom: '20px',
+              textAlign: 'center',
+            }}
+          >
+            Welcome Back!
+          </h2>
+
+          <p
+            style={{
+              fontSize: '16px',
+              textAlign: 'center',
+              lineHeight: '1.6',
+              opacity: '0.9',
+            }}
+          >
+            Find Your Perfect Home in Pondy.. No Brokers. No Stress. Just Easy
+            Rentals.
+          </p>
+        </div>
+      </div>
     </div>
-
-    {/* Right: Image (hidden on mobile) */}
-    <div className="col-md-6 d-none d-md-block p-0">
-      <img
-      src="https://img.freepik.com/free-vector/mobile-login-concept-illustration_114360-83.jpg?semt=ais_hybrid&w=740"
-
-         alt="Login Visual"
-        className="img-fluid"
-        style={{ height: '100%', objectFit: 'cover', width: '100%' }}
-      />
-    </div>
-  </div>
-</div>
-
   );
 };
 

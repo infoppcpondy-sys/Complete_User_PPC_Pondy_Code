@@ -463,67 +463,29 @@ const [postedUserPhoneNumber, setPostedUserPhoneNumber] = useState("");
 };
 
 useEffect(() => {
-  if (!window.google || !propertyDetails?.locationCoordinates) return;
+    if (!window.google || !propertyDetails?.locationCoordinates || !mapRef.current) return;
 
-  const coords = parseCoordinates(propertyDetails.locationCoordinates);
-  if (!coords) return;
+    const coords = parseCoordinates(propertyDetails.locationCoordinates);
+    if (!coords) return;
 
-  const map = new window.google.maps.Map(mapRef.current, {
-    center: coords,
-    zoom: 15,
-    zoomControl: true, 
-    mapTypeControl: false,
-    streetViewControl: false,
-    fullscreenControl: false,
-  });
+    // Clear any previous map content
+    mapRef.current.innerHTML = "";
 
-  const marker = new window.google.maps.Marker({
-    position: coords,
-    map,
-    icon: {
-      url: PondyIcon,
-      scaledSize: new window.google.maps.Size(20, 20),
-    },
-    title: "Property Location",
-  });
-
-   marker.addListener("dblclick", () => {
-    map.setZoom(19); 
-    map.setCenter(marker.getPosition());
-  });
-
-
-
-  const service = new window.google.maps.places.PlacesService(map);
-  let allPlaces = [];
-  let completedRequests = 0;
-
-  placeTypes.forEach((type) => {
-    const request = {
-      location: coords,
-      radius: 2000,
-      type,
-    };
-
-    service.nearbySearch(request, (results, status) => {
-      if (status === window.google.maps.places.PlacesServiceStatus.OK) {
-        allPlaces = [...allPlaces, ...results];
-      }
-      completedRequests++;
-
-      if (completedRequests === placeTypes.length) {
-        const unique = Object.values(
-          allPlaces.reduce((acc, place) => {
-            acc[place.place_id] = place;
-            return acc;
-          }, {})
-        );
-        setAllNearbyPlaces(unique);
-        setNearbyPlaces(unique);
-      }
+    const map = new window.google.maps.Map(mapRef.current, {
+      center: coords,
+      zoom: 15,
     });
-  });
-}, [propertyDetails?.locationCoordinates]);
+
+    new window.google.maps.Marker({
+      position: coords,
+      map,
+      icon: {
+        url: PondyIcon,
+        scaledSize: new window.google.maps.Size(20, 20),
+      },
+      title: "Property Location",
+    });
+  }, [propertyDetails?.locationCoordinates, PondyIcon]);
 
 const parseCoordinates = (coordString) => {
   const regex = /([+-]?\d+(\.\d+)?)[^\d+-]+([+-]?\d+(\.\d+)?)/;

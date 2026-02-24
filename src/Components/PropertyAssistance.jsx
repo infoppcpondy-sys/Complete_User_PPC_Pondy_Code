@@ -730,7 +730,7 @@ const handleConfirmSubmit = async () => {
         onMouseLeave={() => setHovered(false)}
         onClick={() => navigate(`/Buyer-List-Filter`)}
 
-   >view Buyer List</button>
+   >view Buyer ffList</button>
 
       </div>
       <h4 className="form-title mt-3" style={{color: '#2F747F', fontSize:"15px", fontWeight:"bold"}}>Buyer Assistance</h4>

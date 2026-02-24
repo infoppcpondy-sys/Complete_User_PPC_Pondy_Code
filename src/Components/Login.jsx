@@ -124,13 +124,109 @@ const Login = ({ onLogin }) => {
     }
   };
 
-  const countryCodes = [
-    { code: '+1', country: 'USA', flag: 'US' },
-    { code: '+44', country: 'UK', flag: 'GB' },
-    { code: '+91', country: 'IN', flag: 'IN' },
-    { code: '+61', country: 'Australia', flag: 'AU' },
-    { code: '+81', country: 'Japan', flag: 'JP' },
-  ];
+  // const countryCodes = [
+  //   { code: '+1', country: 'USA', flag: 'US' },
+  //   { code: '+44', country: 'UK', flag: 'GB' },
+  //   { code: '+91', country: 'IN', flag: 'IN' },
+  //   { code: '+61', country: 'Australia', flag: 'AU' },
+  //   { code: '+81', country: 'Japan', flag: 'JP' },
+  // ];
+const countryCodes = [
+  { code: '+93', country: 'Afghanistan', flag: 'AF' },
+  { code: '+213', country: 'Algeria', flag: 'DZ' },
+  { code: '+54', country: 'Argentina', flag: 'AR' },
+  { code: '+61', country: 'Australia', flag: 'AU' },
+  { code: '+43', country: 'Austria', flag: 'AT' },
+  { code: '+994', country: 'Azerbaijan', flag: 'AZ' },
+
+  { code: '+973', country: 'Bahrain', flag: 'BH' },
+  { code: '+880', country: 'Bangladesh', flag: 'BD' },
+  { code: '+32', country: 'Belgium', flag: 'BE' },
+  { code: '+975', country: 'Bhutan', flag: 'BT' },
+  { code: '+55', country: 'Brazil', flag: 'BR' },
+
+  { code: '+1', country: 'Canada', flag: 'CA' },
+  { code: '+56', country: 'Chile', flag: 'CL' },
+  { code: '+86', country: 'China', flag: 'CN' },
+  { code: '+57', country: 'Colombia', flag: 'CO' },
+  { code: '+53', country: 'Cuba', flag: 'CU' },
+
+  { code: '+45', country: 'Denmark', flag: 'DK' },
+
+  { code: '+20', country: 'Egypt', flag: 'EG' },
+
+  { code: '+33', country: 'France', flag: 'FR' },
+
+  { code: '+995', country: 'Georgia', flag: 'GE' },
+  { code: '+49', country: 'Germany', flag: 'DE' },
+  { code: '+30', country: 'Greece', flag: 'GR' },
+
+  { code: '+36', country: 'Hungary', flag: 'HU' },
+
+  { code: '+91', country: 'India', flag: 'IN' },
+  { code: '+62', country: 'Indonesia', flag: 'ID' },
+  { code: '+98', country: 'Iran', flag: 'IR' },
+  { code: '+98', country: 'Iran', flag: 'IR' },
+  { code: '+972', country: 'Israel', flag: 'IL' },
+  { code: '+39', country: 'Italy', flag: 'IT' },
+
+  { code: '+81', country: 'Japan', flag: 'JP' },
+
+  { code: '+7', country: 'Kazakhstan', flag: 'KZ' },
+  { code: '+254', country: 'Kenya', flag: 'KE' },
+  { code: '+996', country: 'Kyrgyzstan', flag: 'KG' },
+
+  { code: '+218', country: 'Libya', flag: 'LY' },
+
+  { code: '+60', country: 'Malaysia', flag: 'MY' },
+  { code: '+52', country: 'Mexico', flag: 'MX' },
+  { code: '+976', country: 'Mongolia', flag: 'MN' },
+  { code: '+212', country: 'Morocco', flag: 'MA' },
+  { code: '+95', country: 'Myanmar', flag: 'MM' },
+
+  { code: '+977', country: 'Nepal', flag: 'NP' },
+  { code: '+31', country: 'Netherlands', flag: 'NL' },
+  { code: '+64', country: 'New Zealand', flag: 'NZ' },
+  { code: '+234', country: 'Nigeria', flag: 'NG' },
+  { code: '+47', country: 'Norway', flag: 'NO' },
+
+  { code: '+968', country: 'Oman', flag: 'OM' },
+
+  { code: '+92', country: 'Pakistan', flag: 'PK' },
+  { code: '+970', country: 'Palestine', flag: 'PS' },
+  { code: '+51', country: 'Peru', flag: 'PE' },
+  { code: '+63', country: 'Philippines', flag: 'PH' },
+  { code: '+48', country: 'Poland', flag: 'PL' },
+
+  { code: '+974', country: 'Qatar', flag: 'QA' },
+
+  { code: '+40', country: 'Romania', flag: 'RO' },
+  { code: '+7', country: 'Russia', flag: 'RU' },
+
+  { code: '+966', country: 'Saudi Arabia', flag: 'SA' },
+  { code: '+65', country: 'Singapore', flag: 'SG' },
+  { code: '+27', country: 'South Africa', flag: 'ZA' },
+  { code: '+82', country: 'South Korea', flag: 'KR' },
+  { code: '+34', country: 'Spain', flag: 'ES' },
+  { code: '+94', country: 'Sri Lanka', flag: 'LK' },
+  { code: '+94', country: 'Sri Lanka', flag: 'LK' },
+  { code: '+46', country: 'Sweden', flag: 'SE' },
+  { code: '+41', country: 'Switzerland', flag: 'CH' },
+
+  { code: '+255', country: 'Tanzania', flag: 'TZ' },
+  { code: '+66', country: 'Thailand', flag: 'TH' },
+  { code: '+216', country: 'Tunisia', flag: 'TN' },
+  { code: '+90', country: 'Turkey', flag: 'TR' },
+  { code: '+993', country: 'Turkmenistan', flag: 'TM' },
+
+  { code: '+971', country: 'United Arab Emirates', flag: 'AE' },
+  { code: '+44', country: 'United Kingdom', flag: 'GB' },
+  { code: '+1', country: 'United States', flag: 'US' },
+  { code: '+998', country: 'Uzbekistan', flag: 'UZ' },
+
+  { code: '+58', country: 'Venezuela', flag: 'VE' },
+  { code: '+84', country: 'Vietnam', flag: 'VN' },
+];
 
   const handleCountryChange = (e) => {
     const selected = e.target.value;

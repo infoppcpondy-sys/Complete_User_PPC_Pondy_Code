@@ -127,6 +127,12 @@ const AllProperty = () => {
   });
   const [hoverSearch, setHoverSearch] = useState(false);
   const [hoverAdvance, setHoverAdvance] = useState(false);
+  const [hoverClear, setHoverClear] = useState(false);
+  const [hoverSearchBtn, setHoverSearchBtn] = useState(false);
+  const [hoverAdvancedSearch, setHoverAdvancedSearch] = useState(false);
+  const [hoverHome, setHoverHome] = useState(false);
+  const [searchType, setSearchType] = useState('simple');
+  const advancedModalBodyRef = useRef(null);
   const [imageCounts, setImageCounts] = useState({});  
   const [loading, setLoading] = useState(true); 
   const [mergedData, setMergedData] = useState([]);
@@ -134,6 +140,9 @@ const AllProperty = () => {
 
 
   const [showMap, setShowMap] = useState(false);
+  const [showNoPropertiesModal, setShowNoPropertiesModal] = useState(false);
+  const [showPropertyResultModal, setShowPropertyResultModal] = useState(false);
+  const [searchedProperty, setSearchedProperty] = useState(null);
 
   const [clickedCar, setClickedCar] = useState([]);
   const location = useLocation();
@@ -189,6 +198,124 @@ const AllProperty = () => {
   const [showMinAttachedBathroomsOptions, setShowMinAttachedBathroomsOptions] = useState(false);
   const [showMinWesternOptions, setShowMinWesternOptions] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Area search feature states
+  const [areaSearchValue, setAreaSearchValue] = useState('');
+  const [areaSuggestions, setAreaSuggestions] = useState([]);
+  const [showAreaSuggestions, setShowAreaSuggestions] = useState(false);
+  const [selectedAreaProperties, setSelectedAreaProperties] = useState([]);
+  const [areaSearchPerformed, setAreaSearchPerformed] = useState(false);
+  const [showNoAreaPropertiesModal, setShowNoAreaPropertiesModal] = useState(false);
+  const [selectedAreaName, setSelectedAreaName] = useState('');
+  const [nearbyPincodes, setNearbyPincodes] = useState([]);
+  const [selectedPincode, setSelectedPincode] = useState('');
+
+  // Filter state variables
+  const [selectedPropertyModes, setSelectedPropertyModes] = useState([]);
+  const [selectedPropertyTypes, setSelectedPropertyTypes] = useState([]);
+  const [selectedPriceRange, setSelectedPriceRange] = useState('');
+  const [selectedBedrooms, setSelectedBedrooms] = useState('');
+  const [selectedFloors, setSelectedFloors] = useState('');
+  const [selectedAreas, setSelectedAreas] = useState([]);
+  const [filtersApplied, setFiltersApplied] = useState(false);
+  const [showPriceOptions, setShowPriceOptions] = useState(false);
+  const [showPropertyTypeOptions, setShowPropertyTypeOptions] = useState(false);
+  const [showPropertyModeOptions, setShowPropertyModeOptions] = useState(false);
+  const [showBedroomOptions, setShowBedroomOptions] = useState(false);
+  const [showFloorOptions, setShowFloorOptions] = useState(false);
+  const [showAreaOptions, setShowAreaOptions] = useState(false);
+
+  // Area to Pincode Mapping
+  const areaPincodeMap = {
+    "Abishegapakkam": "605007",
+    "Ariyankuppam": "605007",
+    "Arumbarthapuram": "605110",
+    "Bahoor": "607402",
+    "Bommayarpalayam": "605104",
+    "Botanical Garden": "605001",
+    "Kalapet": "605014",
+    "Courivinatham": "607402",
+    "Dhanvantry Nagar": "605006",
+    "Embalam": "605106",
+    "Irumbai": "605111",
+    "Karayamputhur": "605106",
+    "Shanmugapuram": "605009",
+    "Karikalambakkam": "605007",
+    "Kariyamanikam": "605106",
+    "Kijour": "605106",
+    "Kilpudupattu": "605014",
+    "Kilsirivi": "604301",
+    "Kirumambakkam": "607402",
+    "Korkadu": "605110",
+    "Kottakuppam": "605104",
+    "Kuilapalayam": "605101",
+    "Lawspet": "605008",
+    "Maducore": "605105",
+    "Manamedu": "607402",
+    "Manapeth": "607402",
+    "Mandagapet": "605106",
+    "Mangalam": "605110",
+    "Mannadipattu": "605501",
+    "Morattandi": "605101",
+    "Mottoupalayam": "605009",
+    "Mouroungapakkam": "605004",
+    "Moutrepaleam": "605009",
+    "Mudaliarpet": "605004",
+    "Muthialpet": "605003",
+    "Mutrampattu": "605501",
+    "Nallavadu": "605007",
+    "Nellithoppe": "605005",
+    "Nettapakkam": "605106",
+    "Odiensalai": "605001",
+    "Ozhugarai": "605010",
+    "Padmin nagar": "605012",
+    "Pakkam": "605106",
+    "Pandakkal": "673310",
+    "Pillaichavady": "605014",
+    "Pillayarkuppam": "607402",
+    "Pondicherry": "605001",
+    "Pondicherry Bazaar": "605001",
+    "Pondicherry Courts": "605001",
+    "Pondicherry North": "605001",
+    "Pondicherry University": "605014",
+    "Pooranankuppam": "605007",
+    "Poothurai": "605111",
+    "Rayapudupakkam": "605111",
+    "Reddiyarpalayam": "605010",
+    "Saram(py)": "605013",
+    "Sedarapet": "605111",
+    "Seliamedu": "607402",
+    "Sellipet": "605501",
+    "Sri Aurobindo ashram": "605002",
+    "Sulthanpet": "605110",
+    "Thattanchavadi": "605009",
+    "Thengaithittu": "605004",
+    "Thimmanaickenpalayam": "605007",
+    "Tirukkanur": "605501",
+    "Vadhanur": "605501",
+    "Veerampattinam": "605007",
+    "Venkata Nagar": "605011",
+    "Villiyanur": "605110",
+    "Vimacoundinpaleam": "605009",
+    "Viranam": "605106",
+    "Yanam": "533464",
+  };
+
+  // Filter options
+  const propertyModes = ['Residential', 'Commercial'];
+  const propertyTypes = ['House', 'Apartment', 'Villa', 'Farm House', 'Plot', 'Land', 'Hotel', 'Resorts', 'Commercial Building', 'Guest House', 'Godown', 'Industrial Building', 'Shed', 'Agricultural Land', 'Others'];
+  const priceRanges = [
+    { label: 'Upto 25L', min: 0, max: 2500000 },
+    { label: '25L - 50L', min: 2500000, max: 5000000 },
+    { label: '50L - 1Cr', min: 5000000, max: 10000000 },
+    { label: '1Cr - 2Cr', min: 10000000, max: 20000000 },
+    { label: '2Cr - 3Cr', min: 20000000, max: 30000000 },
+    { label: '3Cr - 5Cr', min: 30000000, max: 50000000 },
+    { label: 'Above 5Cr', min: 50000000, max: Infinity },
+  ];
+  const bedrooms = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+  const floors = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+  const areasList = Object.keys(areaPincodeMap);
 
    const handleMinBedroomSelect = (value) => {
     setAdvancedFilters(prevState => ({
@@ -381,6 +508,265 @@ useEffect(() => {
   };
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
+  };
+
+  const handleClearSearch = () => {
+    setFilters({
+      id: '',
+      propertyMode: '',
+      propertyType: '',
+      city: '',
+      minPrice: '',
+      maxPrice: '',
+    });
+    setAdvancedFilters({});
+    setSearchQuery('');
+  };
+
+  const handleAdvancedSearch = () => {
+    // Filter mergedData based on advancedFilters
+    let filtered = mergedData.filter((property) => {
+      // Check phone number
+      if (advancedFilters.phoneNumber && property.phoneNumber !== advancedFilters.phoneNumber) {
+        return false;
+      }
+      // Check property mode
+      if (advancedFilters.propertyMode && property.propertyMode !== advancedFilters.propertyMode) {
+        return false;
+      }
+      // Check property type
+      if (advancedFilters.propertyType && property.propertyType !== advancedFilters.propertyType) {
+        return false;
+      }
+      // Check min price
+      if (advancedFilters.minPrice && property.price < advancedFilters.minPrice) {
+        return false;
+      }
+      // Check max price
+      if (advancedFilters.maxPrice && property.price > advancedFilters.maxPrice) {
+        return false;
+      }
+      // Check property age
+      if (advancedFilters.propertyAge && property.propertyAge !== advancedFilters.propertyAge) {
+        return false;
+      }
+      // Check bank loan
+      if (advancedFilters.bankLoan && property.bankLoan !== advancedFilters.bankLoan) {
+        return false;
+      }
+      // Check negotiation
+      if (advancedFilters.negotiation && property.negotiation !== advancedFilters.negotiation) {
+        return false;
+      }
+      // Check length
+      if (advancedFilters.length && property.length !== advancedFilters.length) {
+        return false;
+      }
+      // Check breadth
+      if (advancedFilters.breadth && property.breadth !== advancedFilters.breadth) {
+        return false;
+      }
+      // Check total area
+      if (advancedFilters.totalArea && property.totalArea !== advancedFilters.totalArea) {
+        return false;
+      }
+      // Check min total area
+      if (advancedFilters.minTotalArea && property.totalArea < advancedFilters.minTotalArea) {
+        return false;
+      }
+      // Check area unit
+      if (advancedFilters.areaUnit && property.areaUnit !== advancedFilters.areaUnit) {
+        return false;
+      }
+      // Check ownership
+      if (advancedFilters.ownership && property.ownership !== advancedFilters.ownership) {
+        return false;
+      }
+      // Check bedrooms
+      if (advancedFilters.bedrooms && property.bedrooms !== advancedFilters.bedrooms) {
+        return false;
+      }
+      // Check min bedrooms
+      if (advancedFilters.minBedrooms) {
+        const minBeds = Number(advancedFilters.minBedrooms);
+        if (minBeds === 5 && property.bedrooms < 5) return false;
+        if (minBeds === 6 && property.bedrooms < 6) return false;
+        if (minBeds === 10 && property.bedrooms < 10) return false;
+        if (minBeds < 5 && property.bedrooms !== minBeds) return false;
+      }
+      // Check bathrooms
+      if (advancedFilters.bathrooms && property.bathrooms !== advancedFilters.bathrooms) {
+        return false;
+      }
+      // Check min attached bathrooms
+      if (advancedFilters.minAttachedBathrooms) {
+        const minBaths = Number(advancedFilters.minAttachedBathrooms);
+        if (minBaths === 5 && property.attachedBathrooms < 5) return false;
+        if (minBaths < 5 && property.attachedBathrooms !== minBaths) return false;
+      }
+      // Check balconies
+      if (advancedFilters.balconies && property.balconies !== advancedFilters.balconies) {
+        return false;
+      }
+      // Check floor no
+      if (advancedFilters.floorNo && property.floorNo !== advancedFilters.floorNo) {
+        return false;
+      }
+      // Check property approved
+      if (advancedFilters.propertyApproved && property.propertyApproved !== advancedFilters.propertyApproved) {
+        return false;
+      }
+      // Check posted by
+      if (advancedFilters.postedBy && property.postedBy !== advancedFilters.postedBy) {
+        return false;
+      }
+      // Check facing
+      if (advancedFilters.facing && property.facing !== advancedFilters.facing) {
+        return false;
+      }
+      // Check sales mode
+      if (advancedFilters.salesMode && property.salesMode !== advancedFilters.salesMode) {
+        return false;
+      }
+      // Check furnished
+      if (advancedFilters.furnished && property.furnished !== advancedFilters.furnished) {
+        return false;
+      }
+      // Check lift
+      if (advancedFilters.lift && property.lift !== advancedFilters.lift) {
+        return false;
+      }
+      // Check attached bathrooms
+      if (advancedFilters.attachedBathrooms && property.attachedBathrooms !== advancedFilters.attachedBathrooms) {
+        return false;
+      }
+      // Check western
+      if (advancedFilters.western && property.western !== advancedFilters.western) {
+        return false;
+      }
+      // Check min western
+      if (advancedFilters.minWestern) {
+        const minWest = Number(advancedFilters.minWestern);
+        if (minWest === 5 && property.western < 5) return false;
+        if (minWest < 5 && property.western !== minWest) return false;
+      }
+      // Check number of floors
+      if (advancedFilters.numberOfFloors && property.numberOfFloors !== advancedFilters.numberOfFloors) {
+        return false;
+      }
+      // Check car parking
+      if (advancedFilters.carParking && property.carParking !== advancedFilters.carParking) {
+        return false;
+      }
+      // Check country
+      if (advancedFilters.country && !property.country?.includes(advancedFilters.country)) {
+        return false;
+      }
+      // Check state
+      if (advancedFilters.state && !property.state?.includes(advancedFilters.state)) {
+        return false;
+      }
+      // Check city
+      if (advancedFilters.city && property.city !== advancedFilters.city) {
+        return false;
+      }
+      // Check district
+      if (advancedFilters.district && !property.district?.includes(advancedFilters.district)) {
+        return false;
+      }
+      // Check area
+      if (advancedFilters.area && !property.area?.includes(advancedFilters.area)) {
+        return false;
+      }
+      // Check street name
+      if (advancedFilters.streetName && !property.streetName?.includes(advancedFilters.streetName)) {
+        return false;
+      }
+      // Check door number
+      if (advancedFilters.doorNumber && property.doorNumber !== advancedFilters.doorNumber) {
+        return false;
+      }
+      // Check nagar
+      if (advancedFilters.nagar && !property.nagar?.includes(advancedFilters.nagar)) {
+        return false;
+      }
+      // Check best time to call
+      if (advancedFilters.bestTimeToCall && property.bestTimeToCall !== advancedFilters.bestTimeToCall) {
+        return false;
+      }
+
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      setShowNoPropertiesModal(true);
+      setSearchType('advanced');
+    } else {
+      // Store filtered results and close modal to display them
+      setMergedData(filtered);
+      const modal = document.getElementById('advancedFilterPopup');
+      if (modal) {
+        const bootstrapModal = window.bootstrap?.Modal?.getInstance(modal);
+        if (bootstrapModal) {
+          bootstrapModal.hide();
+        }
+      }
+    }
+  };
+
+  const handleSearchById = () => {
+    // Filter based on simple search filters
+    let filtered = mergedData.filter((property) => {
+      // Check ID if provided
+      if (filters.id) {
+        const searchId = filters.id?.trim();
+        if (!(property.ppcId === Number(searchId) || property.ppcId === searchId)) {
+          return false;
+        }
+      }
+      
+      // Check property mode
+      if (filters.propertyMode && property.propertyMode !== filters.propertyMode) {
+        return false;
+      }
+      
+      // Check property type
+      if (filters.propertyType && property.propertyType !== filters.propertyType) {
+        return false;
+      }
+      
+      // Check city
+      if (filters.city && property.city !== filters.city) {
+        return false;
+      }
+      
+      // Check min price
+      if (filters.minPrice && property.price < filters.minPrice) {
+        return false;
+      }
+      
+      // Check max price
+      if (filters.maxPrice && property.price > filters.maxPrice) {
+        return false;
+      }
+
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      setShowNoPropertiesModal(true);
+      setSearchType('simple');
+    } else {
+      // Update displayed data and close modal
+      setMergedData(filtered);
+      const modal = document.getElementById('filterPopup');
+      if (modal) {
+        const bootstrapModal = window.bootstrap?.Modal?.getInstance(modal);
+        if (bootstrapModal) {
+          bootstrapModal.hide();
+        }
+      }
+    }
   };
 
    const filterOptions = (options) => {
@@ -615,6 +1001,245 @@ useEffect(() => {
   const stored = JSON.parse(localStorage.getItem('clickedCar')) || [];
   setClickedCar(stored);
 }, []);
+
+// Function to generate nearby pincodes
+const getNearbyPincodes = (currentPincode) => {
+  // Extract numeric part from pincode
+  const numericPincode = parseInt(currentPincode);
+  if (isNaN(numericPincode)) return [];
+
+  const nearby = [];
+  // Generate pincodes ±1, ±2, ±3
+  for (let i = -3; i <= 3; i++) {
+    if (i === 0) continue; // Skip current pincode
+    nearby.push((numericPincode + i).toString().padStart(6, '0'));
+  }
+
+  // Map nearby pincodes to areas and count properties
+  return nearby.map((pincode) => {
+    const areasForPincode = Object.entries(areaPincodeMap)
+      .filter(([_, pin]) => pin === pincode)
+      .map(([area, _]) => area);
+
+    // Count properties for this pincode
+    const count = mergedData.filter((property) => {
+      if (property.type === 'upload') return false;
+      return areasForPincode.some((area) =>
+        (property.area?.toLowerCase() || '').includes(area.toLowerCase()) ||
+        (property.city?.toLowerCase() || '').includes(area.toLowerCase())
+      );
+    }).length;
+
+    return {
+      pincode,
+      areas: areasForPincode,
+      count,
+    };
+  }).filter((item) => item.count > 0);
+};
+
+// Area Search Handlers
+const handleAreaInputChange = (value) => {
+  setAreaSearchValue(value);
+  
+  if (value.trim() === '') {
+    setAreaSuggestions([]);
+    setShowAreaSuggestions(false);
+  } else {
+    const trimmedValue = value.toLowerCase();
+    const isNumericInput = /^\d+$/.test(trimmedValue);
+    
+    let filtered = [];
+    
+    if (isNumericInput) {
+      // Search by pincode
+      filtered = Object.entries(areaPincodeMap)
+        .filter(([_, pincode]) => pincode.includes(trimmedValue))
+        .map(([area, pincode]) => `${area} (${pincode})`);
+    } else {
+      // Search by area name
+      filtered = Object.keys(areaPincodeMap)
+        .filter((area) => area.toLowerCase().includes(trimmedValue))
+        .map((area) => `${area} (${areaPincodeMap[area]})`);
+    }
+    
+    setAreaSuggestions(filtered);
+    setShowAreaSuggestions(filtered.length > 0);
+  }
+};
+
+const handleAreaSelect = (suggestion) => {
+  // Extract area name from suggestion (format: "Area Name (pincode)")
+  const match = suggestion.match(/^(.+)\s\(([^)]+)\)$/);
+  const areaName = match ? match[1] : suggestion;
+  const pincode = match ? match[2] : '';
+  
+  setAreaSearchValue(areaName);
+  setSelectedAreaName(areaName);
+  setShowAreaSuggestions(false);
+  handleAreaSearch(areaName);
+};
+
+const handleAreaSearch = (areaName) => {
+  if (!areaName) return;
+
+  const filteredByArea = mergedData.filter((property) => {
+    if (property.type === 'upload') return false;
+    
+    const propertyArea = property.area?.toLowerCase() || '';
+    const propertyCity = property.city?.toLowerCase() || '';
+    const searchArea = areaName.toLowerCase();
+
+    return propertyArea.includes(searchArea) || propertyCity.includes(searchArea);
+  });
+
+  setSelectedAreaProperties(filteredByArea);
+  setAreaSearchPerformed(true);
+
+  // Get the pincode for selected area
+  const selectedPincode = areaPincodeMap[areaName];
+  if (selectedPincode) {
+    setSelectedPincode(selectedPincode);
+    const nearby = getNearbyPincodes(selectedPincode);
+    setNearbyPincodes(nearby);
+  }
+
+  if (filteredByArea.length === 0) {
+    setShowNoAreaPropertiesModal(true);
+  }
+};
+
+const handleSearchAgain = () => {
+  setAreaSearchValue('');
+  setSelectedAreaProperties([]);
+  setAreaSearchPerformed(false);
+  setShowNoAreaPropertiesModal(false);
+  setSelectedAreaName('');
+  setAreaSuggestions([]);
+  setNearbyPincodes([]);
+  setSelectedPincode('');
+};
+
+const handleHomeClick = () => {
+  handleSearchAgain();
+  navigate('/');
+};
+
+const handleNearbyPincodeClick = (nearbyPincode, areas) => {
+  // Filter properties by the nearby pincode's areas
+  const filteredByNearby = mergedData.filter((property) => {
+    if (property.type === 'upload') return false;
+    return areas.some((area) =>
+      (property.area?.toLowerCase() || '').includes(area.toLowerCase()) ||
+      (property.city?.toLowerCase() || '').includes(area.toLowerCase())
+    );
+  });
+
+  setSelectedAreaProperties(filteredByNearby);
+  setSelectedAreaName(areas.join(', '));
+  setSelectedPincode(nearbyPincode);
+  setAreaSearchPerformed(true);
+  setAreaSearchValue('');
+  setShowAreaSuggestions(false);
+  setAreaSuggestions([]);
+
+  if (filteredByNearby.length === 0) {
+    setShowNoAreaPropertiesModal(true);
+  }
+};
+
+  // Filter handlers
+  const handlePropertyModeChange = (mode) => {
+    setSelectedPropertyModes(
+      selectedPropertyModes.includes(mode)
+        ? selectedPropertyModes.filter((m) => m !== mode)
+        : [...selectedPropertyModes, mode]
+    );
+  };
+
+  const handlePropertyTypeChange = (type) => {
+    setSelectedPropertyTypes(
+      selectedPropertyTypes.includes(type)
+        ? selectedPropertyTypes.filter((t) => t !== type)
+        : [...selectedPropertyTypes, type]
+    );
+  };
+
+  const handleAreaChange = (area) => {
+    setSelectedAreas(
+      selectedAreas.includes(area)
+        ? selectedAreas.filter((a) => a !== area)
+        : [...selectedAreas, area]
+    );
+  };
+
+  const applyFilters = () => {
+    setFiltersApplied(true);
+  };
+
+  const clearFilters = () => {
+    setSelectedPropertyModes([]);
+    setSelectedPropertyTypes([]);
+    setSelectedPriceRange('');
+    setSelectedBedrooms('');
+    setSelectedFloors('');
+    setSelectedAreas([]);
+    setFiltersApplied(false);
+  };
+
+  const getFilteredProperties = () => {
+    let filtered = areaSearchPerformed ? selectedAreaProperties : mergedData;
+
+    // Filter by property mode
+    if (selectedPropertyModes.length > 0) {
+      filtered = filtered.filter((property) =>
+        selectedPropertyModes.includes(property.propertyMode)
+      );
+    }
+
+    // Filter by property type
+    if (selectedPropertyTypes.length > 0) {
+      filtered = filtered.filter((property) =>
+        selectedPropertyTypes.includes(property.propertyType)
+      );
+    }
+
+    // Filter by price range
+    if (selectedPriceRange) {
+      const range = priceRanges.find((r) => r.label === selectedPriceRange);
+      if (range) {
+        filtered = filtered.filter((property) => {
+          const price = property.price;
+          return typeof price === 'number' && price >= range.min && price <= range.max;
+        });
+      }
+    }
+
+    // Filter by bedrooms
+    if (selectedBedrooms) {
+      filtered = filtered.filter((property) =>
+        property.bedrooms === parseInt(selectedBedrooms)
+      );
+    }
+
+    // Filter by floors
+    if (selectedFloors) {
+      filtered = filtered.filter((property) =>
+        property.floor === parseInt(selectedFloors)
+      );
+    }
+
+    // Filter by areas
+    if (selectedAreas.length > 0) {
+      filtered = filtered.filter((property) =>
+        selectedAreas.some((area) =>
+          (property.area?.toLowerCase() || '').includes(area.toLowerCase())
+        )
+      );
+    }
+
+    return filtered;
+  };
 
   const handleCardClick = (ppcId, phoneNumber) => {
    const stored = JSON.parse(localStorage.getItem('clickedCar')) || [];
@@ -1030,35 +1655,75 @@ useEffect(() => {
         </div>
 
          <div className="text-center mt-3 ">
-        <button  aria-label="Close"  data-bs-dismiss="modal"
-        type="button"
-        className="btn w-100"
-        style={{
-          backgroundColor: hoverSearch ? '#58a09b' : '#6EB7B2',
-          color: '#fff',
-          border: 'none',
-        }}
-        onMouseEnter={() => setHoverSearch(true)}
-        onMouseLeave={() => setHoverSearch(false)}
-       >
-        SEARCH
-      </button>
+        {/* Clear and Search Buttons Row */}
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+          <button
+            type="button"
+            className="btn flex-grow-1"
+            style={{
+              backgroundColor: hoverClear ? '#dc3545' : '#6EB7B2',
+              color: '#fff',
+              border: 'none',
+              transition: 'background-color 0.3s ease',
+            }}
+            onMouseEnter={() => setHoverClear(true)}
+            onMouseLeave={() => setHoverClear(false)}
+            onClick={handleClearSearch}
+          >
+            CLEAR
+          </button>
 
-      <button
-        type="button"
-        className="btn w-100 mt-3"
-        style={{
-          backgroundColor: hoverAdvance ? '#6EB7B2' : 'transparent',
-          color: hoverAdvance ? '#fff' : '#6EB7B2',
-          border: `1px solid #6EB7B2`,
-        }}
-        onMouseEnter={() => setHoverAdvance(true)}
-        onMouseLeave={() => setHoverAdvance(false)}
-        data-bs-toggle="modal"
-        data-bs-target="#advancedFilterPopup"
-      >
-        GO TO ADVANCED SEARCH
-      </button>
+          <button
+            type="button"
+            className="btn flex-grow-1"
+            style={{
+              backgroundColor: hoverSearchBtn ? '#28a745' : '#6EB7B2',
+              color: '#fff',
+              border: 'none',
+              transition: 'background-color 0.3s ease',
+            }}
+            onMouseEnter={() => setHoverSearchBtn(true)}
+            onMouseLeave={() => setHoverSearchBtn(false)}
+            onClick={handleSearchById}
+          >
+            SEARCH
+          </button>
+        </div>
+
+        {/* Advanced Search Button */}
+        <button
+          type="button"
+          className="btn w-100 mt-3"
+          style={{
+            backgroundColor: hoverAdvancedSearch ? '#6EB7B2' : 'transparent',
+            color: hoverAdvancedSearch ? '#fff' : '#6EB7B2',
+            border: `1px solid #6EB7B2`,
+            transition: 'background-color 0.3s ease, color 0.3s ease',
+          }}
+          onMouseEnter={() => setHoverAdvancedSearch(true)}
+          onMouseLeave={() => setHoverAdvancedSearch(false)}
+          data-bs-toggle="modal"
+          data-bs-target="#advancedFilterPopup"
+        >
+          GO TO ADVANCED SEARCH
+        </button>
+
+        {/* Home Button */}
+        <button
+          type="button"
+          className="btn w-100 mt-3"
+          style={{
+            backgroundColor: hoverHome ? '#6EB7B2' : 'transparent',
+            color: hoverHome ? '#fff' : '#6EB7B2',
+            border: `1px solid #6EB7B2`,
+            transition: 'background-color 0.3s ease, color 0.3s ease',
+          }}
+          onMouseEnter={() => setHoverHome(true)}
+          onMouseLeave={() => setHoverHome(false)}
+          data-bs-dismiss="modal"
+        >
+          SET HOME
+        </button>
         </div>
       </div>
     </div>
@@ -1083,7 +1748,7 @@ useEffect(() => {
           aria-label="Close"
         ></button>
       </div>
-      <div className="modal-body">
+      <div className="modal-body" ref={advancedModalBodyRef}>
      
         <div>
         <div className="form-group">
@@ -2860,21 +3525,48 @@ useEffect(() => {
 
         </div>
         <div className="text-center mt-3 ">
-        <button
-                  data-bs-dismiss="modal"
+        {/* Clear and Search Buttons Row */}
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+          <button
+            type="button"
+            className="btn flex-grow-1"
+            style={{
+              backgroundColor: hoverClear ? '#dc3545' : '#6EB7B2',
+              color: '#fff',
+              border: 'none',
+              transition: 'background-color 0.3s ease',
+            }}
+            onMouseEnter={() => setHoverClear(true)}
+            onMouseLeave={() => setHoverClear(false)}
+            onClick={() => {
+              setAdvancedFilters({});
+              setSearchQuery('');
+              // Scroll to top of advanced modal
+              if (advancedModalBodyRef.current) {
+                advancedModalBodyRef.current.scrollTop = 0;
+              }
+            }}
+          >
+            CLEAR
+          </button>
 
-          type="button"
-          className="btn w-100"
-          style={{
-            backgroundColor: hoverSearch ? '#58a09b' : '#6EB7B2',
-            color: '#fff',
-            border: 'none',
-          }}
-          onMouseEnter={() => setHoverSearch(true)}
-          onMouseLeave={() => setHoverSearch(false)}         
-        >
-          SEARCH
-        </button>
+          <button
+            type="button"
+            className="btn flex-grow-1"
+            style={{
+              backgroundColor: hoverSearchBtn ? '#28a745' : '#6EB7B2',
+              color: '#fff',
+              border: 'none',
+              transition: 'background-color 0.3s ease',
+            }}
+            onMouseEnter={() => setHoverSearchBtn(true)}
+            onMouseLeave={() => setHoverSearchBtn(false)}
+            onClick={handleAdvancedSearch}
+          >
+            SEARCH
+          </button>
+        </div>
+
       <button
           type="button"
           className="btn w-100 mt-3"
@@ -2908,6 +3600,718 @@ useEffect(() => {
 
           <div className="w-100">
             <div style={{ overflowY: 'auto', fontFamily:"Inter, sans-serif" }}>
+              {/* Area Search Component */}
+              <div style={{
+                padding: '15px',
+                marginBottom: '20px',
+                backgroundColor: '#F0F9F7',
+                borderRadius: '12px',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+              }}>
+                <label style={{
+                  display: 'block',
+                  marginBottom: '8px',
+                  color: '#2F747F',
+                  fontWeight: 600,
+                  fontSize: '14px',
+                }}>Find Properties by Area</label>
+                <div style={{ position: 'relative' }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    border: '2px solid transparent',
+                    borderRadius: '25px',
+                    backgroundColor: '#F0F9F7',
+                    padding: '10px 20px',
+                    boxShadow: '0 2px 8px rgba(111, 183, 178, 0.1)',
+                    transition: 'all 0.3s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#6EB7B2';
+                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(111, 183, 178, 0.2)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'transparent';
+                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(111, 183, 178, 0.1)';
+                  }}
+                  >
+                    <BiSearchAlt color="#9CA3AF" fontSize={20} style={{ marginRight: '12px' }} />
+                    <input
+                      type="text"
+                      placeholder="Enter Area Name or Pincode"
+                      value={areaSearchValue}
+                      onChange={(e) => handleAreaInputChange(e.target.value)}
+                      style={{
+                        flex: 1,
+                        border: 'none',
+                        outline: 'none',
+                        fontSize: '14px',
+                        padding: '0',
+                        fontFamily: 'Inter, sans-serif',
+                        backgroundColor: 'transparent',
+                        color: '#2F747F',
+                      }}
+                    />
+                  </div>
+
+                  {/* Area Suggestions Dropdown */}
+                  {showAreaSuggestions && areaSuggestions.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      backgroundColor: '#fff',
+                      border: '1px solid #2F747F',
+                      borderTop: 'none',
+                      borderRadius: '0 0 8px 8px',
+                      maxHeight: '300px',
+                      overflowY: 'auto',
+                      zIndex: 1000,
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                    }}>
+                      {areaSuggestions.map((suggestion) => {
+                        const match = suggestion.match(/^(.+)\s\(([^)]+)\)$/);
+                        const areaName = match ? match[1] : suggestion;
+                        const pincode = match ? match[2] : '';
+                        
+                        return (
+                          <div
+                            key={suggestion}
+                            onClick={() => handleAreaSelect(suggestion)}
+                            style={{
+                              padding: '12px 15px',
+                              cursor: 'pointer',
+                              borderBottom: '1px solid #e0e0e0',
+                              fontSize: '13px',
+                              color: '#2F747F',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              transition: 'all 0.2s ease',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = '#F0F9F7';
+                              e.currentTarget.style.borderLeft = '4px solid #6EB7B2';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = '#fff';
+                              e.currentTarget.style.borderLeft = 'none';
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span style={{ fontWeight: 500 }}>{areaName}</span>
+                            </div>
+                            <span style={{
+                              backgroundColor: '#E8F5F3',
+                              color: '#2F747F',
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                            }}>
+                              {pincode}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Selected Area Display */}
+                {selectedAreaName && (
+                  <div style={{
+                    marginTop: '10px',
+                    padding: '8px 12px',
+                    backgroundColor: '#6EB7B2',
+                    color: '#fff',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}>
+                    <span>Searching in: <strong>{selectedAreaName}</strong> ({areaPincodeMap[selectedAreaName]})</span>
+                    <button
+                      onClick={handleSearchAgain}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        fontSize: '18px',
+                        padding: 0,
+                        lineHeight: 1,
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Filters Section */}
+              <div style={{
+                padding: '20px',
+                marginBottom: '20px',
+                backgroundColor: '#fff',
+                borderRadius: '12px',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+              }}>
+                <h5 style={{
+                  color: '#2F747F',
+                  fontWeight: 700,
+                  marginBottom: '15px',
+                  fontSize: '16px',
+                }}>Filters</h5>
+
+                {/* Filter Pills Grid */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: '10px',
+                  marginBottom: '15px',
+                }}>
+                  {/* Property Mode Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPriceOptions(false);
+                      setShowPropertyTypeOptions(false);
+                      setShowBedroomOptions(false);
+                      setShowFloorOptions(false);
+                      setShowAreaOptions(false);
+                      setShowPropertyModeOptions(!showPropertyModeOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Property Mode({selectedPropertyModes.length}) ▼
+                  </button>
+
+                  {/* Property Type Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPropertyModeOptions(false);
+                      setShowPriceOptions(false);
+                      setShowBedroomOptions(false);
+                      setShowFloorOptions(false);
+                      setShowAreaOptions(false);
+                      setShowPropertyTypeOptions(!showPropertyTypeOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Property Type({selectedPropertyTypes.length}) ▼
+                  </button>
+
+                  {/* Price Range Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPropertyModeOptions(false);
+                      setShowPropertyTypeOptions(false);
+                      setShowBedroomOptions(false);
+                      setShowFloorOptions(false);
+                      setShowAreaOptions(false);
+                      setShowPriceOptions(!showPriceOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Rent ({selectedPriceRange ? 1 : 0}) ▼
+                  </button>
+
+                  {/* Bedroom Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPropertyModeOptions(false);
+                      setShowPropertyTypeOptions(false);
+                      setShowPriceOptions(false);
+                      setShowFloorOptions(false);
+                      setShowAreaOptions(false);
+                      setShowBedroomOptions(!showBedroomOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Bedroom({selectedBedrooms ? 1 : 0}) ▼
+                  </button>
+
+                  {/* Floor Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPropertyModeOptions(false);
+                      setShowPropertyTypeOptions(false);
+                      setShowPriceOptions(false);
+                      setShowBedroomOptions(false);
+                      setShowAreaOptions(false);
+                      setShowFloorOptions(!showFloorOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Floor({selectedFloors ? 1 : 0}) ▼
+                  </button>
+
+                  {/* Area Filter Pill */}
+                  <button
+                    onClick={() => {
+                      setShowPropertyModeOptions(false);
+                      setShowPropertyTypeOptions(false);
+                      setShowPriceOptions(false);
+                      setShowBedroomOptions(false);
+                      setShowFloorOptions(false);
+                      setShowAreaOptions(!showAreaOptions);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      backgroundColor: '#f5f5f5',
+                      border: '1px solid #ddd',
+                      borderRadius: '20px',
+                      fontSize: '13px',
+                      color: '#2F747F',
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                      transition: 'all 0.3s ease',
+                      textAlign: 'center',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
+                  >
+                    Area({selectedAreas.length}) ▼
+                  </button>
+                </div>
+
+                {/* Expanded Options Sections */}
+                {showPropertyModeOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Property Mode</h6>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      {propertyModes.map((mode) => (
+                        <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={selectedPropertyModes.includes(mode)}
+                            onChange={() => handlePropertyModeChange(mode)}
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <span style={{ color: '#2F747F', fontSize: '13px' }}>{mode}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showPropertyTypeOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                    maxHeight: '250px',
+                    overflowY: 'auto',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Property Type</h6>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {propertyTypes.map((type) => (
+                        <label key={type} style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          cursor: 'pointer',
+                          padding: '6px 8px',
+                          backgroundColor: selectedPropertyTypes.includes(type) ? '#E8F5F3' : '#fff',
+                          borderRadius: '6px',
+                          border: selectedPropertyTypes.includes(type) ? '1px solid #6EB7B2' : '1px solid #ddd',
+                        }}>
+                          <input
+                            type="checkbox"
+                            checked={selectedPropertyTypes.includes(type)}
+                            onChange={() => handlePropertyTypeChange(type)}
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <span style={{ color: '#2F747F', fontSize: '12px' }}>{type}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showPriceOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Rent</h6>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {priceRanges.map((range) => (
+                        <div
+                          key={range.label}
+                          onClick={() => {
+                            setSelectedPriceRange(range.label);
+                            setShowPriceOptions(false);
+                          }}
+                          style={{
+                            cursor: 'pointer',
+                            padding: '10px 8px',
+                            borderRadius: '6px',
+                            border: selectedPriceRange === range.label ? '2px solid #6EB7B2' : '1px solid #ddd',
+                            backgroundColor: selectedPriceRange === range.label ? '#E8F5F3' : '#fff',
+                            textAlign: 'center',
+                            transition: 'all 0.3s ease',
+                          }}
+                        >
+                          <div style={{ fontSize: '18px', marginBottom: '3px' }}>💰</div>
+                          <div style={{
+                            fontSize: '11px',
+                            color: '#2F747F',
+                            fontWeight: 500,
+                          }}>
+                            {range.label}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showBedroomOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Bedroom</h6>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {bedrooms.map((br) => (
+                        <button
+                          key={br}
+                          onClick={() => setSelectedBedrooms(br)}
+                          style={{
+                            padding: '8px',
+                            borderRadius: '6px',
+                            border: selectedBedrooms === br ? '2px solid #6EB7B2' : '1px solid #ddd',
+                            backgroundColor: selectedBedrooms === br ? '#E8F5F3' : '#fff',
+                            color: '#2F747F',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            transition: 'all 0.3s ease',
+                          }}
+                        >
+                          {br} BHK
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showFloorOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Floor</h6>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {floors.map((floor) => (
+                        <button
+                          key={floor}
+                          onClick={() => setSelectedFloors(floor)}
+                          style={{
+                            padding: '8px',
+                            borderRadius: '6px',
+                            border: selectedFloors === floor ? '2px solid #6EB7B2' : '1px solid #ddd',
+                            backgroundColor: selectedFloors === floor ? '#E8F5F3' : '#fff',
+                            color: '#2F747F',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            transition: 'all 0.3s ease',
+                          }}
+                        >
+                          {floor === '1' ? '1st' : floor === '2' ? '2nd' : floor === '3' ? '3rd' : floor + 'th'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showAreaOptions && (
+                  <div style={{
+                    marginBottom: '15px',
+                    padding: '12px',
+                    backgroundColor: '#F0F9F7',
+                    borderRadius: '8px',
+                    border: '1px solid #ddd',
+                    maxHeight: '250px',
+                    overflowY: 'auto',
+                  }}>
+                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Area</h6>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                      gap: '8px',
+                    }}>
+                      {areasList.map((area) => (
+                        <label key={area} style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          cursor: 'pointer',
+                          padding: '6px 8px',
+                          backgroundColor: selectedAreas.includes(area) ? '#E8F5F3' : '#fff',
+                          borderRadius: '6px',
+                          border: selectedAreas.includes(area) ? '1px solid #6EB7B2' : '1px solid #ddd',
+                        }}>
+                          <input
+                            type="checkbox"
+                            checked={selectedAreas.includes(area)}
+                            onChange={() => handleAreaChange(area)}
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <span style={{ color: '#2F747F', fontSize: '12px' }}>{area}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Selected Items Display */}
+                {(selectedPropertyModes.length > 0 || selectedPropertyTypes.length > 0 || selectedPriceRange || selectedBedrooms || selectedFloors || selectedAreas.length > 0) && (
+                  <div style={{
+                    padding: '12px',
+                    backgroundColor: '#E8F5F3',
+                    borderRadius: '8px',
+                    marginBottom: '15px',
+                    border: '1px solid #6EB7B2',
+                  }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {selectedPropertyModes.map((mode) => (
+                        <span key={mode} style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {mode} <button onClick={() => handlePropertyModeChange(mode)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      ))}
+                      {selectedPropertyTypes.map((type) => (
+                        <span key={type} style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {type} <button onClick={() => handlePropertyTypeChange(type)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      ))}
+                      {selectedPriceRange && (
+                        <span style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {selectedPriceRange} <button onClick={() => setSelectedPriceRange('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      )}
+                      {selectedBedrooms && (
+                        <span style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {selectedBedrooms} BHK <button onClick={() => setSelectedBedrooms('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      )}
+                      {selectedFloors && (
+                        <span style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {selectedFloors === '1' ? '1st' : selectedFloors === '2' ? '2nd' : selectedFloors === '3' ? '3rd' : selectedFloors + 'th'} Floor <button onClick={() => setSelectedFloors('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      )}
+                      {selectedAreas.map((area) => (
+                        <span key={area} style={{
+                          backgroundColor: '#6EB7B2',
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}>
+                          {area} <button onClick={() => handleAreaChange(area)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Filter Buttons */}
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={applyFilters}
+                    style={{
+                      padding: '10px 20px',
+                      backgroundColor: '#6EB7B2',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      flex: 1,
+                      transition: 'background-color 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#5a9a95'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#6EB7B2'}
+                  >
+                    Apply Filters
+                  </button>
+                  <button
+                    onClick={clearFilters}
+                    style={{
+                      padding: '10px 20px',
+                      backgroundColor: '#fff',
+                      color: '#6EB7B2',
+                      border: '2px solid #6EB7B2',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      flex: 1,
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#F0F9F7';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#fff';
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+
          {loading ? (
   <div
     className="text-center my-4"
@@ -2937,131 +4341,205 @@ useEffect(() => {
   </div>
 ) : (
   <div className="col-12">
-    {mergedData.map((property, index) => {
+    {/* No Area Properties Modal */}
+    {showNoAreaPropertiesModal && (
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+        }}
+        onClick={() => setShowNoAreaPropertiesModal(false)}
+      >
+        <div
+          style={{
+            backgroundColor: '#fff',
+            borderRadius: '12px',
+            padding: '30px',
+            maxWidth: '400px',
+            width: '90%',
+            textAlign: 'center',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div style={{ marginBottom: '20px' }}>
+            <BiSearchAlt size={50} color="#999" style={{ opacity: 0.5 }} />
+          </div>
+          <h3 style={{ color: '#2F747F', marginBottom: '10px', fontWeight: 600 }}>
+            No Properties Found
+          </h3>
+          <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
+            Sorry, we couldn't find any properties in <strong>{selectedAreaName}</strong>. 
+            Try searching another area or refining your search criteria.
+          </p>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <button
+              onClick={handleSearchAgain}
+              style={{
+                backgroundColor: '#6EB7B2',
+                color: '#fff',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 500,
+                flex: 1,
+                transition: 'background-color 0.2s ease',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#5a9a95'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#6EB7B2'}
+            >
+              Search Again
+            </button>
+            <button
+              onClick={handleHomeClick}
+              style={{
+                backgroundColor: '#fff',
+                color: '#6EB7B2',
+                border: '2px solid #6EB7B2',
+                padding: '10px 20px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 500,
+                flex: 1,
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#6EB7B2';
+                e.currentTarget.style.color = '#fff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#fff';
+                e.currentTarget.style.color = '#6EB7B2';
+              }}
+            >
+              Home
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {(filtersApplied ? getFilteredProperties() : (areaSearchPerformed && selectedAreaProperties.length > 0 ? selectedAreaProperties : mergedData)).map((property, index) => {
       if (property.type === 'upload') {
         return (
           <div key={`upload-${property._id}-${index}`} className="col-12 p-0 mb-3">
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
               <img
-              
-                  
-                  src={`https://ppcpondy.com/PPC/${property.img.replace(/\\/g, '/')}`}
-
-                 alt="Ad"
- style={{
-                    height: "180px",
-                    width: '100%',
-                    objectFit: 'fill',
-                    borderRadius: '15px',
-                    boxShadow: "rgba(0, 0, 0, 0.08) 0px 4px 12px",
-                    cursor: 'pointer'
-                  }}              />
-
-     
-
-
-
+                src={`https://ppcpondy.com/PPC/${property.img.replace(/\\/g, '/')}`}
+                alt="Ad"
+                style={{
+                  height: "180px",
+                  width: '100%',
+                  objectFit: 'fill',
+                  borderRadius: '15px',
+                  boxShadow: "rgba(0, 0, 0, 0.08) 0px 4px 12px",
+                  cursor: 'pointer'
+                }}
+              />
             </div>
           </div>
         );
       } else {
         return (
           <>
-        <div 
-                    key={property._id}
-                    className="card mb-3 shadow rounded-4"
-                    style={{ width: '100%', height: 'auto', background: '#F9F9F9', overflow:'hidden' }}
-                    onClick={() => handleCardClick(property.ppcId, phoneNumber)}
-                  >
-                     <div className="row g-0 align-items-stretch">
-         <div className="col-md-4 col-4 d-flex flex-column align-items-center">
-      
- <div style={{ position: "relative", width: "100%",height: "100%",  }}>
-    {property.isFeatured && (
-        <span
-          className="m-0 ps-1 pe-2"
-          style={{
-            position: "absolute",
-            top: "0px",
-            right: "0px",
-            fontSize: "12px",
-            background: "linear-gradient(to right,rgba(255, 200, 0, 0.91),rgb(251, 182, 6))",
-            color: "black",
-            cursor: "pointer",
-            borderRadius: "0px 0px 0px 15px",
-            zIndex: 2,
-          }}
-        >
-          <MdOutlineStarOutline /> Featured
-        </span>
-      )}
-
-
- 
-       <img
-  src={
-    property.photos && property.photos.length > 0
-      ? `https://ppcpondy.com/PPC/${property.photos[0].replace(/\\/g, "/").replace(/^\/+/, "")}`
-      : pic
-  }
-  alt={(
-    `${property.ppcId || 'N/A'}-${property.propertyMode || 'N/A'}-${property.propertyType || 'N/A'}-rs-${property.price || '0'}
-    -in-${property.city || ''}-${property.area || ''}-${property.state || ''}`
-  )
-    .replace(/\s+/g, "-")
-    .replace(/,+/g, "-")
-    .toLowerCase()
-  }
-  className="img-fluid"
-  style={{
-    objectFit: "cover",
-    objectPosition: "center",
-    width: "100%",
-    height: "160px",
-    borderRadius: "15px",
-  }}
-/>
-
-  
-
-
-    <div
-      style={{
-        position: "absolute",
-        bottom: "0px",
-        width: "100%",
-        display: "flex",
-        justifyContent: "space-between",
-      }}
-    >
-      <span
-        className="d-flex justify-content-center align-items-center"
-        style={{
-          color: "#fff",
-          backgroundImage: `url(${myImage})`,
-          backgroundSize: "cover",
-          width: "45px",
-          height: "20px",
-        }}
-      >
-        <FaCamera className="me-1" size={13}/>  <span style={{fontSize:"11px"}}>{imageCounts[property.ppcId] || 0}</span>
-      </span>
-      <span
-        className="d-flex justify-content-center align-items-center"
-        style={{
-          color: "#fff",
-          backgroundImage: `url(${myImage1})`,
-          backgroundSize: "cover",
-          width: "45px",
-          height: "20px",
-        }}
-      >
-        <FaEye className="me-1" size={15} /> <span style={{fontSize:"11px"}}> {property.views}  </span>
-      </span>
-    </div>
-  </div>
-         </div>
-         <div className="col-md-8 col-8 " style={{paddingLeft:"10px", paddingTop:"7px" , background: clickedCar.includes(property.ppcId) ? "#ffffff" : "#F9F9F9",}}>
+            <div 
+              key={property._id}
+              className="card mb-3 shadow rounded-4"
+              style={{ width: '100%', height: 'auto', background: '#F9F9F9', overflow:'hidden' }}
+              onClick={() => handleCardClick(property.ppcId, phoneNumber)}
+            >
+              <div className="row g-0 align-items-stretch">
+                <div className="col-md-4 col-4 d-flex flex-column align-items-center">
+                  <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                    {property.isFeatured && (
+                      <span
+                        className="m-0 ps-1 pe-2"
+                        style={{
+                          position: "absolute",
+                          top: "0px",
+                          right: "0px",
+                          fontSize: "12px",
+                          background: "linear-gradient(to right,rgba(255, 200, 0, 0.91),rgb(251, 182, 6))",
+                          color: "black",
+                          cursor: "pointer",
+                          borderRadius: "0px 0px 0px 15px",
+                          zIndex: 2,
+                        }}
+                      >
+                        <MdOutlineStarOutline /> Featured
+                      </span>
+                    )}
+                    <img
+                      src={
+                        property.photos && property.photos.length > 0
+                          ? `https://ppcpondy.com/PPC/${property.photos[0].replace(/\\/g, "/").replace(/^\/+/, "")}`
+                          : pic
+                      }
+                      alt={(
+                        `${property.ppcId || 'N/A'}-${property.propertyMode || 'N/A'}-${property.propertyType || 'N/A'}-rs-${property.price || '0'}
+                        -in-${property.city || ''}-${property.area || ''}-${property.state || ''}`
+                      )
+                        .replace(/\s+/g, "-")
+                        .replace(/,+/g, "-")
+                        .toLowerCase()
+                      }
+                      className="img-fluid"
+                      style={{
+                        objectFit: "cover",
+                        objectPosition: "center",
+                        width: "100%",
+                        height: "160px",
+                        borderRadius: "15px",
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "0px",
+                        width: "100%",
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span
+                        className="d-flex justify-content-center align-items-center"
+                        style={{
+                          color: "#fff",
+                          backgroundImage: `url(${myImage})`,
+                          backgroundSize: "cover",
+                          width: "45px",
+                          height: "20px",
+                        }}
+                      >
+                        <FaCamera className="me-1" size={13}/>  <span style={{fontSize:"11px"}}>{imageCounts[property.ppcId] || 0}</span>
+                      </span>
+                      <span
+                        className="d-flex justify-content-center align-items-center"
+                        style={{
+                          color: "#fff",
+                          backgroundImage: `url(${myImage1})`,
+                          backgroundSize: "cover",
+                          width: "45px",
+                          height: "20px",
+                        }}
+                      >
+                        <FaEye className="me-1" size={15} /> <span style={{fontSize:"11px"}}> {property.views}  </span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-8 col-8 " style={{paddingLeft:"10px", paddingTop:"7px" , background: clickedCar.includes(property.ppcId) ? "#ffffff" : "#F9F9F9",}}>
           <div className="d-flex justify-content-between"><p className="m-0" style={{ color:'#5E5E5E' , fontWeight:500 , fontSize:"13px"}}>{property.propertyMode
   ? property.propertyMode.charAt(0).toUpperCase() + property.propertyMode.slice(1)
   : 'N/A'} 
@@ -3173,6 +4651,8 @@ useEffect(() => {
         );
       }
     })}
+
+    {/* Nearby Pincodes Section */}
   </div>
 )}
             </div>
@@ -3181,8 +4661,262 @@ useEffect(() => {
         </Col>
       </Row>
 
-   
+      {/* No Properties Found Modal */}
+      {showNoPropertiesModal && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+          onClick={() => setShowNoPropertiesModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              padding: '30px',
+              maxWidth: '400px',
+              width: '90%',
+              textAlign: 'center',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h4 style={{ color: '#2F747F', marginBottom: '15px', fontWeight: 600 }}>
+              No Properties Found
+            </h4>
+            <p
+              style={{
+                color: '#5E5E5E',
+                fontSize: '14px',
+                lineHeight: '1.6',
+                marginBottom: '25px',
+              }}
+            >
+              No properties match your search criteria. Would you like to continue searching with different filters?
+            </p>
 
+            <div
+              style={{
+                display: 'flex',
+                gap: '12px',
+                justifyContent: 'center',
+              }}
+            >
+              <button
+                type="button"
+                className="btn"
+                style={{
+                  backgroundColor: '#6EB7B2',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '10px 25px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  transition: 'background-color 0.3s ease',
+                }}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = '#5a9a95')}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = '#6EB7B2')}
+                onClick={() => {
+                  setShowNoPropertiesModal(false);
+                  if (searchType === 'advanced') {
+                    // Open advanced search modal
+                    const advancedModal = document.getElementById('advancedFilterPopup');
+                    if (advancedModal && window.bootstrap?.Modal) {
+                      const modal = new window.bootstrap.Modal(advancedModal);
+                      modal.show();
+                    }
+                  } else {
+                    // Open simple search modal
+                    setFilters({
+                      id: '',
+                      propertyMode: '',
+                      propertyType: '',
+                      city: '',
+                      minPrice: '',
+                      maxPrice: '',
+                    });
+                    setAdvancedFilters({});
+                    setSearchQuery('');
+                    const searchModalButton = document.querySelector('[data-bs-target="#filterPopup"]');
+                    if (searchModalButton) {
+                      searchModalButton.click();
+                    }
+                  }
+                }}
+              >
+                Yes, Search Again
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{
+                  backgroundColor: '#fff',
+                  color: '#6EB7B2',
+                  border: '2px solid #6EB7B2',
+                  padding: '10px 25px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  transition: 'background-color 0.3s ease, color 0.3s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#6EB7B2';
+                  e.target.style.color = '#fff';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = '#fff';
+                  e.target.style.color = '#6EB7B2';
+                }}
+                onClick={() => {
+                  setShowNoPropertiesModal(false);
+                  navigate('/');
+                }}
+              >
+                No, Go Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Property Result Modal */}
+      {showPropertyResultModal && searchedProperty && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            overflowY: 'auto',
+          }}
+          onClick={() => setShowPropertyResultModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '12px',
+              padding: '20px',
+              maxWidth: '500px',
+              width: '90%',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+              margin: '20px auto',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+              <h4 style={{ color: '#2F747F', margin: 0, fontWeight: 600 }}>
+                Property Found
+              </h4>
+              <button
+                type="button"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  color: '#999',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+                onClick={() => setShowPropertyResultModal(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ borderTop: '1px solid #e0e0e0', paddingTop: '15px' }}>
+              <p style={{ color: '#5E5E5E', fontSize: '13px', marginBottom: '10px' }}>
+                <strong>Property ID:</strong> {searchedProperty.ppcId}
+              </p>
+              <p style={{ color: '#5E5E5E', fontSize: '13px', marginBottom: '10px' }}>
+                <strong>Type:</strong> {searchedProperty.propertyType || 'N/A'}
+              </p>
+              <p style={{ color: '#5E5E5E', fontSize: '13px', marginBottom: '10px' }}>
+                <strong>City:</strong> {searchedProperty.city || 'N/A'}
+              </p>
+              <p style={{ color: '#5E5E5E', fontSize: '13px', marginBottom: '10px' }}>
+                <strong>Price:</strong> {typeof searchedProperty.price === 'string' && searchedProperty.price === 'On Demand'
+                  ? 'On Demand'
+                  : searchedProperty.price
+                    ? formatPrice(searchedProperty.price)
+                    : 'N/A'}
+              </p>
+              <p style={{ color: '#5E5E5E', fontSize: '13px', marginBottom: '15px' }}>
+                <strong>Bedrooms:</strong> {searchedProperty.bedrooms || 'N/A'}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+              <button
+                type="button"
+                className="btn flex-grow-1"
+                style={{
+                  backgroundColor: '#6EB7B2',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '10px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  transition: 'background-color 0.3s ease',
+                }}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = '#5a9a95')}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = '#6EB7B2')}
+                onClick={() => {
+                  setShowPropertyResultModal(false);
+                  handleCardClick(searchedProperty.ppcId, phoneNumber);
+                }}
+              >
+                View Details
+              </button>
+              <button
+                type="button"
+                className="btn flex-grow-1"
+                style={{
+                  backgroundColor: '#fff',
+                  color: '#6EB7B2',
+                  border: '2px solid #6EB7B2',
+                  padding: '10px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  transition: 'background-color 0.3s ease, color 0.3s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#6EB7B2';
+                  e.target.style.color = '#fff';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = '#fff';
+                  e.target.style.color = '#6EB7B2';
+                }}
+                onClick={() => setShowPropertyResultModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </Container>
   );

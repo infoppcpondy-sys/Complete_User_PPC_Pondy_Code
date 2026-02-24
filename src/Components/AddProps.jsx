@@ -51,6 +51,11 @@ function AddProps({ phoneNumber }) {
     const [swiped, setSwiped] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
     const [popupMessage, setPopupMessage] = useState("");
+    const [missingFields, setMissingFields] = useState([]);
+  const [areaSuggestions, setAreaSuggestions] = useState([]);
+  const [showAreaSuggestions, setShowAreaSuggestions] = useState(false);
+  const [pincodeSuggestions, setPincodeSuggestions] = useState([]);
+  const [showPincodeSuggestions, setShowPincodeSuggestions] = useState(false);
       const [isProcessing, setIsProcessing] = useState(false);
       const [isSuccess, setIsSuccess] = useState(false);
       const [showCheckmark, setShowCheckmark] = useState(false);
@@ -762,8 +767,8 @@ const formattedCreatedAt = Date.now
     }, 1000);
   };
  
-// Compress image to target file size (200KB) with progress tracking
-const compressImageToSize = (blob, targetSizeKB = 200, onProgressUpdate = null) => {
+// Compress image to target file size (30KB) with progress tracking
+const compressImageToSize = (blob, targetSizeKB = 30, onProgressUpdate = null) => {
   return new Promise((resolve) => {
     let quality = 0.9;
     const targetSizeBytes = targetSizeKB * 1024;
@@ -890,7 +895,7 @@ const handlePhotoUpload = async (e) => {
               canvas.toBlob(async (blob) => {
                 // Compress the watermarked image to 200KB with progress tracking
                 setCompressionStatus("Compressing image...");
-                const compressedBlob = await compressImageToSize(blob, 200, (progress) => {
+                const compressedBlob = await compressImageToSize(blob, 30, (progress) => {
                   const totalProgress = Math.min(45 + (progress / 2), 99);
                   setPhotoProgress(totalProgress);
                   
@@ -1171,6 +1176,34 @@ const dropdownFieldOrder = [
     setPriceInWords("");
   }
 
+  // Handle area suggestions
+  if (name === 'area') {
+    if (value.trim() !== '') {
+      const filtered = Object.keys(areaPincodeMap).filter(area =>
+        area.toLowerCase().includes(value.toLowerCase())
+      );
+      setAreaSuggestions(filtered.slice(0, 10)); // Limit to 10 suggestions
+      setShowAreaSuggestions(true);
+    } else {
+      setAreaSuggestions([]);
+      setShowAreaSuggestions(false);
+    }
+  }
+
+  // Handle pincode suggestions (reverse lookup from pincode to areas)
+  if (name === 'pinCode') {
+    if (value.trim() !== '') {
+      const filtered = Object.entries(areaPincodeMap)
+        .filter(([area, pincode]) => pincode.includes(value))
+        .map(([area, pincode]) => area);
+      setPincodeSuggestions(filtered.slice(0, 10)); // Limit to 10 suggestions
+      setShowPincodeSuggestions(true);
+    } else {
+      setPincodeSuggestions([]);
+      setShowPincodeSuggestions(false);
+    }
+  }
+
       setFormData((prev) => ({
       ...prev,
       [name]: value,  
@@ -1208,11 +1241,111 @@ const convertToIndianRupees = (num) => {
       }
     };
   
+  const areaPincodeMap = {
+    "Abishegapakkam": "605007",
+    "Ariyankuppam": "605007",
+    "Arumbarthapuram" : "605110",
+    "Bahour": "605101",
+    "Bommaiyarpalayam": "605106",
+    "Cathedral": "605001",
+    "Chinna Kalapet": "605014",
+    "Chinna Veerampatinam": "605007",
+    "Dharmapuri": "605003",
+    "Dupleix Nagar": "605001",
+    "Embalam": "605106",
+    "Heritage Town": "605001",
+    "Iyyanar Koil": "605013",
+    "Jipmer Campus": "605006",
+    "Kadirkamam": "605009",
+    "Kalapet": "605014",
+    "Kanniakoil": "605010",
+    "Karayamputhur": "605106",
+    "Karuvadikuppam": "605008",
+    "Katterikuppam": "605009",
+    "Kirumampakkam": "605502",
+    "Koodapakkam": "605502",
+    "Korkadu": "605501",
+    "Kottakuppam": "605104",
+    "Kottakuppam Puduthurai": "605007",
+    "Kunichempet": "605006",
+    "Kuruvinatham": "605007",
+    "Kurusukuppam": "605012",
+    "Lawspet": "605008",
+    "Madukarai": "605107",
+    "Madagadipet": "605107",
+    "Manalipet": "605010",
+    "Manapattu": "605105",
+    "Mangalam": "605004",
+    "Mannadipet": "605501",
+    "Mettupalayam": "605009",
+    "MG Road": "605001",
+    "Mission Street": "605001",
+    "Moolakulam": "605010",
+    "Mudaliarpet": "605004",
+    "Murungapakkam": "605004",
+    "Nallambal": "605006",
+    "Natesan Nagar": "605005",
+    "Nellithope": "605005",
+    "Olandai Keerapalayam": "605010",
+    "Orleanpet": "605001",
+    "Osudu": "605110",
+    "Ousteri": "605009",
+    "Pillaiyarkuppam (Ariyankuppam)": "605007",
+    "Pillaiyarkuppam (Bahour)": "605101",
+    "Pondicherry University": "605014",
+    "Pudhu Nagar": "605010",
+    "Rainbow Nagar": "605011",
+    "Reddiarpalayam": "605010",
+    "Sanjay Gandhi Nagar": "605005",
+    "Saram": "605013",
+    "Seedhankuppam": "605005",
+    "Seliamedu": "605106",
+    "Sita Nagar": "605013",
+    "Solai Nagar": "605010",
+    "Sri Aurobindo Ashram": "605002",
+    "Subbaiah Salai": "605001",
+    "Sultanpet": "605003",
+    "Thavalakuppam": "605009",
+    "Thengaithittu": "605004",
+    "Thondamanatham": "605502",
+    "Thirubuvanai": "605107",
+    "Thirukanchi": "605009",
+    "Thiruthani": "605006",
+    "Vaithikuppam": "605012",
+    "Vadhanur": "605111",
+    "Veerampattinam": "605007",
+    "Velrampet": "605004",
+    "Villianur": "605110",
+    "White Town": "605001"
+  };
+
+  const handleAreaSelect = (selectedArea) => {
+    const pincode = areaPincodeMap[selectedArea];
+    setFormData((prev) => ({
+      ...prev,
+      area: selectedArea,
+      pinCode: pincode,
+    }));
+    setShowAreaSuggestions(false);
+    setAreaSuggestions([]);
+  };
+
+  const handlePincodeSelect = (selectedArea) => {
+    const pincode = areaPincodeMap[selectedArea];
+    setFormData((prev) => ({
+      ...prev,
+      area: selectedArea,
+      pinCode: pincode,
+    }));
+    setShowPincodeSuggestions(false);
+    setPincodeSuggestions([]);
+  };
 
   const requiredFieldsByStep = {
     1: ['propertyMode', 'propertyType' , 'price'],
     2: ['totalArea', 'areaUnit'],
     4: ['salesType', 'postedBy'],
+    6: ['state', 'city', 'area', 'pinCode'],
   };
   const stepRefs = {
     1: useRef(null),
@@ -1257,13 +1390,13 @@ const convertToIndianRupees = (num) => {
   }
 
   const stepRequiredFields = requiredFieldsByStep[currentStep] || [];
-  const missingFields = stepRequiredFields.filter(field => !formData[field]);
+  const missing = stepRequiredFields.filter(field => !formData[field]);
 
-  if (missingFields.length > 0) {
-    setPopupMessage(`Please fill in the following fields before previewing: ${missingFields.join(", ")}`);
+  if (missing.length > 0) {
+    setMissingFields(missing);
     setShowPopup(true);
 
-    const firstMissingField = missingFields[0];
+    const firstMissingField = missing[0];
     const fieldRef = formRefs[firstMissingField];
 
     if (fieldRef?.current) {
@@ -1382,14 +1515,7 @@ useEffect(() => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  // Ensure property description is provided
-  if (!formData.description || formData.description.trim() === "") {
-    setMessage({ text: "Property Description is required", type: "error", field: "description" });
-    // scroll to description field if present
-    const el = document.querySelector('.description-field');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  }
+  // Property description is now optional
 
   const finalFormData = {
     ...formData,
@@ -3205,7 +3331,7 @@ const handleEdit = () => {
 <h4 style={{ color: "rgb(47,116,127)", fontWeight: "bold", marginBottom: "10px" }}>  Property Description   </h4>             
 
 <div className="form-group">
-  <label>Description <span style={{ color: 'red' }}>* </span></label>
+  <label>Description</label>
   {renderDropdown("description")}
 </div>
 
@@ -3617,7 +3743,7 @@ const handleEdit = () => {
     </label>
   </div>
 
-   <div className="form-group">
+   <div className="form-group" style={{ position: 'relative' }}>
   <label>Area:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
   <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff" }}>
     <MdLocationOn className="input-icon" style={{color: '#2F747F', marginLeft:"10px"}} />
@@ -3626,12 +3752,51 @@ const handleEdit = () => {
       name="area"
       value={formData.area}
       onChange={handleFieldChange}
+      onFocus={() => formData.area && setShowAreaSuggestions(true)}
+      onBlur={() => setTimeout(() => setShowAreaSuggestions(false), 200)}
       className="form-input m-0"
       placeholder="Area"
       required
       style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
     />
   </div>
+  {showAreaSuggestions && areaSuggestions.length > 0 && (
+    <div style={{
+      position: 'absolute',
+      top: '100%',
+      left: 0,
+      right: 0,
+      backgroundColor: '#fff',
+      border: '1px solid #2F747F',
+      borderTop: 'none',
+      borderRadius: '0 0 5px 5px',
+      maxHeight: '200px',
+      overflowY: 'auto',
+      zIndex: 1000,
+      boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+    }}>
+      {areaSuggestions.map((suggestion, index) => (
+        <div
+          key={index}
+          onClick={() => handleAreaSelect(suggestion)}
+          style={{
+            padding: '10px 15px',
+            cursor: 'pointer',
+            backgroundColor: index % 2 === 0 ? '#f9f9f9' : '#fff',
+            borderBottom: '1px solid #eee',
+            color: '#2F747F',
+            fontSize: '14px',
+            transition: 'backgroundColor 0.2s',
+          }}
+          onMouseEnter={(e) => e.target.style.backgroundColor = '#e8f4f8'}
+          onMouseLeave={(e) => e.target.style.backgroundColor = index % 2 === 0 ? '#f9f9f9' : '#fff'}
+        >
+          <div style={{ fontWeight: '500' }}>{suggestion}</div>
+          <div style={{ fontSize: '12px', color: '#7a7a7a' }}>Pincode: {areaPincodeMap[suggestion]}</div>
+        </div>
+      ))}
+    </div>
+  )}
 </div>
    <div className="form-group">
   <label>Nagar:</label>
@@ -3680,7 +3845,7 @@ const handleEdit = () => {
   </div>
 
 
-<div className="form-group">
+<div className="form-group" style={{ position: 'relative' }}>
   <label>Pin Code:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
   <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff" }}>
     <TbMapPinCode  className="input-icon" style={{color: '#2F747F', marginLeft:"10px"}} />
@@ -3689,12 +3854,53 @@ const handleEdit = () => {
       name="pinCode"
       value={formData.pinCode}
       onChange={handleFieldChange}
+      onFocus={() => formData.pinCode && setShowPincodeSuggestions(true)}
+      onBlur={() => setTimeout(() => setShowPincodeSuggestions(false), 200)}
       className="form-input m-0"
       placeholder="Pin Code"
       required
+      autoComplete="off"
       style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
     />
   </div>
+  {showPincodeSuggestions && pincodeSuggestions.length > 0 && (
+    <div style={{
+      position: 'absolute',
+      top: '100%',
+      left: 0,
+      right: 0,
+      backgroundColor: '#fff',
+      border: '1px solid #2F747F',
+      borderTop: 'none',
+      borderRadius: '0 0 5px 5px',
+      maxHeight: '200px',
+      overflowY: 'auto',
+      zIndex: 1000,
+      boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+      marginTop: '-5px'
+    }}>
+      {pincodeSuggestions.map((suggestion, index) => (
+        <div
+          key={index}
+          onClick={() => handlePincodeSelect(suggestion)}
+          style={{
+            padding: '10px 15px',
+            cursor: 'pointer',
+            backgroundColor: index % 2 === 0 ? '#f9f9f9' : '#fff',
+            borderBottom: '1px solid #eee',
+            color: '#2F747F',
+            fontSize: '14px',
+            transition: 'backgroundColor 0.2s',
+          }}
+          onMouseEnter={(e) => e.target.style.backgroundColor = '#e8f4f8'}
+          onMouseLeave={(e) => e.target.style.backgroundColor = index % 2 === 0 ? '#f9f9f9' : '#fff'}
+        >
+          <div style={{ fontWeight: '500' }}>{suggestion}</div>
+          <div style={{ fontSize: '12px', color: '#7a7a7a' }}>Pincode: {areaPincodeMap[suggestion]}</div>
+        </div>
+      ))}
+    </div>
+  )}
 </div>
 <div className="form-group">
   <label>Location Coordinates:</label>
@@ -4037,46 +4243,99 @@ style={{ userSelect: 'none' }}>
                 </div>
            )} 
 {showPopup && (
-  <div   style={{
-             position: 'fixed',
-             top: 0,
-             left: 0,
-             width: '100vw',
-             height: '100vh',
-             backgroundColor: 'rgba(0, 0, 0, 0.5)',
-             zIndex: 1509,
-             animation: 'fadeIn 0.3s ease-in-out',
-           }}
-           className="modal show d-block" tabIndex="-1" role="dialog">
-    <div   style={{
-               position: 'fixed',
-               top: '50%',
-               left: '50%',
-               transform: 'translate(-50%, -50%)',
-               backgroundColor: 'white',
-               width: '100%',
-               maxWidth: '300px',
-               padding: '10px',
-               zIndex: 10,
-               boxShadow: '0 4px 8px rgba(0, 123, 255, 0.3)',
-                animation: 'popupOpen 0.3s ease-in-out',
-             }} className="modal-dialog" role="document" >
-      <div className="modal-content" style={{background:"#fff", border:"none"}}>
-   
-   <div className="modal-body d-flex align-items-center justify-content-between gap-3">
-  <p className="mb-0 flex-grow-1" style={{color:"red", fontSize:"13px"}}>{popupMessage}</p>
-  <button
-    type="button"
-     className="btn border-0 p-2"
-    onClick={() => setShowPopup(false)}
-  >
-     <RiCloseCircleFill color='#16398B'size={25}/>
-
-  </button>
-</div>
-
-    
-      </div>
+  <div style={{
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 1509,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    animation: 'fadeIn 0.3s ease-in-out',
+  }}>
+    <div style={{
+      backgroundColor: '#FFF5F7',
+      width: '90%',
+      maxWidth: '420px',
+      padding: '30px',
+      borderRadius: '8px',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+      animation: 'popupOpen 0.3s ease-in-out',
+      position: 'relative',
+    }}>
+      <button
+        type="button"
+        onClick={() => setShowPopup(false)}
+        style={{
+          position: 'absolute',
+          top: '15px',
+          right: '15px',
+          background: 'none',
+          border: 'none',
+          fontSize: '24px',
+          cursor: 'pointer',
+          color: '#999',
+          padding: '0',
+          width: '30px',
+          height: '30px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        ✕
+      </button>
+      <h5 style={{
+        color: '#E84C5D',
+        fontSize: '16px',
+        fontWeight: '600',
+        marginBottom: '20px',
+        marginTop: '0'
+      }}>
+        Please complete required fields:
+      </h5>
+      <ul style={{
+        listStyle: 'none',
+        padding: '0',
+        margin: '0 0 20px 0'
+      }}>
+        {missingFields.map((field, index) => (
+          <li key={index} style={{
+            color: '#E84C5D',
+            fontSize: '14px',
+            marginBottom: '10px',
+            paddingLeft: '20px',
+            position: 'relative'
+          }}>
+            <span style={{
+              position: 'absolute',
+              left: '0',
+              top: '0'
+            }}>•</span>
+            {fieldLabels[field] || field} is required
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => setShowPopup(false)}
+        style={{
+          backgroundColor: '#E84C5D',
+          color: 'white',
+          border: 'none',
+          padding: '10px 20px',
+          fontSize: '16px',
+          fontWeight: '600',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          width: '100%'
+        }}
+      >
+        Close
+      </button>
     </div>
   </div>
 )}
@@ -4282,9 +4541,9 @@ style={{ userSelect: 'none' }}>
           >
 
     {detail.value
-  ? ["Country", "State", "City", "District", "Nagar", "Area", "Street Name", "Door Number", "pinCode", "location Coordinates"].includes(detail.label)
-    ? `${detail.value.slice(0, 8)}...`
-    : detail.value
+  ? typeof detail.value === "string"
+    ? detail.value
+    : JSON.stringify(detail.value)
   : "N/A"}
              </p>
         </div>

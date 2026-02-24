@@ -59,6 +59,7 @@ const [compressionProgress, setCompressionProgress] = useState(0);
 const [isVideoCompressing, setIsVideoCompressing] = useState(false);
 const [videoCompressionProgress, setVideoCompressionProgress] = useState(0);
 const [compressingVideoName, setCompressingVideoName] = useState("");
+const [compressionStatus, setCompressionStatus] = useState(""); // For compression progress message
 
   const location = useLocation();
     const [currentStep, setCurrentStep] = useState(1);
@@ -770,78 +771,68 @@ const formattedUpdatedAt = formData.updatedAt
   }, []);
 
 // Image compression function to compress to 200KB
-const compressImage = (file, maxSizeKB = 200) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    
-    reader.onload = (e) => {
+// Compress image to target file size (30KB) with progress tracking
+const compressImageToSize = (blob, targetSizeKB = 30, onProgressUpdate = null) => {
+  return new Promise((resolve) => {
+    let quality = 0.9;
+    const targetSizeBytes = targetSizeKB * 1024;
+    let currentBlob = blob;
+    const initialSize = blob.size;
+    let iterationCount = 0;
+    const maxIterations = 8; // quality goes from 0.9 to 0.1 (8 steps)
+
+    const compressRecursive = () => {
+      if (currentBlob.size <= targetSizeBytes || quality <= 0.1) {
+        if (onProgressUpdate) onProgressUpdate(100);
+        resolve(currentBlob);
+        return;
+      }
+
+      quality -= 0.1;
+      iterationCount++;
+
+      // Calculate progress (0-100)
+      const compressionProgress = Math.min(50 + (iterationCount / maxIterations) * 50, 99);
+      if (onProgressUpdate) onProgressUpdate(compressionProgress);
+
+      const canvas = document.createElement('canvas');
       const img = new Image();
-      
+
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        let width = img.width;
-        let height = img.height;
-        
-        // Start with original dimensions
+        canvas.width = img.width;
+        canvas.height = img.height;
         const ctx = canvas.getContext('2d');
-        let quality = 0.9;
-        let compressedBlob;
-        
-        const compressWithQuality = (quality) => {
-          canvas.width = width;
-          canvas.height = height;
-          ctx.drawImage(img, 0, 0, width, height);
-          
-          canvas.toBlob(
-            (blob) => {
-              if (blob.size > maxSizeKB * 1024 && quality > 0.1) {
-                // Reduce quality further if still too large
-                compressWithQuality(quality - 0.1);
-              } else if (blob.size > maxSizeKB * 1024 && quality <= 0.1) {
-                // If quality is already low, reduce dimensions
-                width = Math.floor(width * 0.9);
-                height = Math.floor(height * 0.9);
-                quality = 0.9;
-                compressWithQuality(quality);
-              } else {
-                // Compression successful
-                const compressedFile = new File([blob], file.name, {
-                  type: 'image/jpeg',
-                  lastModified: file.lastModified,
-                });
-                resolve(compressedFile);
-              }
-            },
-            'image/jpeg',
-            quality
-          );
-        };
-        
-        compressWithQuality(quality);
+        ctx.drawImage(img, 0, 0);
+
+        canvas.toBlob(
+          (blob) => {
+            currentBlob = blob;
+            compressRecursive();
+          },
+          'image/jpeg',
+          quality
+        );
       };
-      
-      img.onerror = () => {
-        reject(new Error('Failed to load image'));
-      };
-      
-      img.src = e.target.result;
+
+      img.src = URL.createObjectURL(currentBlob);
     };
-    
-    reader.onerror = () => {
-      reject(new Error('Failed to read file'));
-    };
-    
-    reader.readAsDataURL(file);
+
+    if (currentBlob.size > targetSizeBytes) {
+      if (onProgressUpdate) onProgressUpdate(50); // Initial progress
+      compressRecursive();
+    } else {
+      if (onProgressUpdate) onProgressUpdate(100);
+      resolve(currentBlob);
+    }
   });
 };
 
  const handlePhotoUpload = async (e) => {
   const files = Array.from(e.target.files);
-  const maxSize = 50 * 1024 * 1024; // 10MB
+  const maxSize = 10 * 1024 * 1024;  
 
   if (!files.length) return;
 
-  // Check size
   for (let file of files) {
     if (file.size > maxSize) {
       alert("File size exceeds the 10MB limit");
@@ -849,58 +840,38 @@ const compressImage = (file, maxSizeKB = 200) => {
     }
   }
 
-  // Check total photo count
   if (photos.length + files.length > 15) {
     alert("Maximum 15 photos can be uploaded.");
     return;
   }
 
-  // Start compression
-  setIsCompressing(true);
-  setCompressionProgress(0);
   setPhotoUploading(true);
   setPhotoProgress(0);
-  setPhotoUploadSuccess(false); // reset
+  setPhotoUploadSuccess(false);
+  setCompressionStatus("Preparing images...");  
 
   try {
-    // Compress images
-    const compressedFiles = [];
-    for (let i = 0; i < files.length; i++) {
-      try {
-        const compressedFile = await compressImage(files[i], 200);
-        compressedFiles.push(compressedFile);
-        setCompressionProgress(Math.round(((i + 1) / files.length) * 100));
-      } catch (error) {
-        console.error(`Failed to compress image ${i}:`, error);
-        compressedFiles.push(files[i]); // Use original if compression fails
-      }
-    }
-
-    setIsCompressing(false);
-    setCompressionProgress(0);
-
-    // Simulate upload progress (replace with API later)
     let percent = 0;
     const interval = setInterval(() => {
-      percent += 10;
-      setPhotoProgress(percent);
-
-      if (percent >= 100) {
+      percent += 5;
+      if (percent >= 45) {
         clearInterval(interval);
+        setCompressionStatus("Adding watermark...");
+      } else {
+        setPhotoProgress(percent);
       }
-    }, 200);
+    }, 150);
 
-    await new Promise((resolve) => setTimeout(resolve, 2000)); // simulate delay
+    await new Promise((resolve) => setTimeout(resolve, 1500));  
 
-    // Watermarking
     const watermarkedImages = await Promise.all(
-      compressedFiles.map((file) => {
-        return new Promise((resolve) => {
+      files.map((file) => {
+        return new Promise(async (resolve) => {
           const reader = new FileReader();
 
           reader.onload = (event) => {
             const img = new Image();
-            img.onload = () => {
+            img.onload = async () => {
               const canvas = document.createElement("canvas");
               const ctx = canvas.getContext("2d");
 
@@ -909,7 +880,6 @@ const compressImage = (file, maxSizeKB = 200) => {
 
               ctx.drawImage(img, 0, 0);
 
-              // Watermark settings
               const watermarkText = "PPC Pondy";
               const fontSize = Math.max(24, Math.floor(canvas.width / 15));
               ctx.font = `bold ${fontSize}px Arial`;
@@ -919,21 +889,36 @@ const compressImage = (file, maxSizeKB = 200) => {
               const centerX = canvas.width / 2;
               const centerY = canvas.height / 2;
 
-              // White outline
               ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
               ctx.lineWidth = 4;
               ctx.strokeText(watermarkText, centerX, centerY);
 
-              // Black fill
               ctx.fillStyle = "rgba(224, 223, 223, 0.9)";
               ctx.fillText(watermarkText, centerX, centerY);
 
-              canvas.toBlob((blob) => {
-                const watermarkedFile = new File([blob], file.name, {
-                  type: file.type,
+              canvas.toBlob(async (blob) => {
+                // Compress the watermarked image to 30KB with progress tracking
+                setCompressionStatus("Compressing image...");
+                const compressedBlob = await compressImageToSize(blob, 30, (progress) => {
+                  const totalProgress = Math.min(45 + (progress / 2), 99);
+                  setPhotoProgress(totalProgress);
+                  
+                  // Update status based on compression progress
+                  if (progress < 30) {
+                    setCompressionStatus("Compressing image... (30%)");
+                  } else if (progress < 60) {
+                    setCompressionStatus("Compressing image... (60%)");
+                  } else if (progress < 90) {
+                    setCompressionStatus("Compressing image... (90%)");
+                  } else {
+                    setCompressionStatus("Finalizing...");
+                  }
+                });
+                const watermarkedFile = new File([compressedBlob], file.name, {
+                  type: 'image/jpeg',
                 });
                 resolve(watermarkedFile);
-              }, file.type);
+              }, 'image/jpeg', 0.9);
             };
 
             img.src = event.target.result;
@@ -944,16 +929,19 @@ const compressImage = (file, maxSizeKB = 200) => {
       })
     );
 
+    setCompressionStatus("Upload complete!");
+    setPhotoProgress(100);
     setPhotos([...photos, ...watermarkedImages]);
     setSelectedFiles(watermarkedImages);
     setSelectedPhotoIndex(0);
+    setPhotoProgress(100);
+    setCompressionStatus("");
 
-    // Success message
     setPhotoUploadSuccess(true);
     setTimeout(() => setPhotoUploadSuccess(false), 2000);
   } catch (error) {
     console.error("Photo upload failed:", error);
-    setIsCompressing(false);
+    setCompressionStatus("");
   } finally {
     setPhotoUploading(false);
   }
@@ -1318,13 +1306,7 @@ const shouldHideField = (fieldName) =>
   const handleSubmit = async (e) => {
   e.preventDefault();
 
-  // Ensure property description is provided
-  if (!formData.description || formData.description.trim() === "") {
-    setMessage({ text: "Property Description is required", type: "error", field: "description" });
-    const el = document.querySelector('.description-field');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  }
+  // Property description is now optional
 
   if (!ppcId) {
     setMessage("PPC-ID is required. Please refresh or try again.");
@@ -3050,7 +3032,7 @@ onClick={() => removePhoto(index)}>
   <h4 style={{ color: "rgb(47,116,127)", fontWeight: "bold", marginBottom: "10px" }}>  Property Description   </h4>             
 
 <div className="form-group">
-  <label>Description <span style={{ color: 'red' }}>* </span></label>
+  <label>Description</label>
   {renderDropdown("description")}
 </div>
 
@@ -3971,14 +3953,15 @@ return (
             padding: "10px",
             borderRadius: "5px",
             width: "100%", // Ensure the value takes full width
+            whiteSpace: "normal",
+            overflowWrap: "break-word",
+            wordBreak: "break-word",
           }}
         >
  {detail.value
-    ? ["Country", "State", "City", "District", "Nagar", "Area", "Street Name", "Door Number", "pinCode", "location Coordinates"].includes(detail.label)
-      ? typeof detail.value === "string"
-        ? `${detail.value.slice(0, 8)}...`
-        : JSON.stringify(detail.value)
-      : detail.value
+    ? typeof detail.value === "string"
+      ? detail.value
+      : JSON.stringify(detail.value)
     : "N/A"}    
   
     </p>

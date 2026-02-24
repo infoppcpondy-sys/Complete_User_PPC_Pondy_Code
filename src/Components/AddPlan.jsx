@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from 'react'; 
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './PricingPlans.css';
 import { Button, Modal } from 'react-bootstrap';
 import axios from 'axios';
 import { useLocation, useNavigate } from 'react-router-dom';
 import hom from "../Assets/addcarimg.png";
+import paymentVdo from "../Assets/payment vdo.mp4";
 import { FaArrowLeft } from 'react-icons/fa';
 
 export default function AddPricingPlans({ phoneNumber: propPhoneNumber, ppcId: propPpcId, onClose }) {
@@ -114,6 +116,32 @@ const handleConfirmPlan = async () => {
                             </div>
           <h3 className="m-0 ms-3" style={{ fontSize: "20px" }}>Upgrade Membership</h3>
           <img src={hom} alt="pricing" className="w-100 mt-2" />
+
+          <div className="video-container w-100" style={{
+            position: 'relative',
+            width: '100%',
+            backgroundColor: '#000',
+            borderRadius: '12px',
+            overflow: 'hidden',
+            marginBottom: '20px',
+            marginTop: '16px',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)'
+          }}>
+            <video
+              src={paymentVdo}
+              controls
+              style={{
+                width: '100%',
+                height: 'auto',
+                minHeight: '200px',
+                display: 'block',
+                objectFit: 'contain'
+              }}
+              controlsList="nodownload"
+            >
+              Your browser does not support the video tag.
+            </video>
+          </div>
 
           {message && (
             <p className="text-bold mt-2" style={{ color: message.type === "success" ? "green" : "red", textAlign: "center" }}>

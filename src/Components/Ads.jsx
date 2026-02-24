@@ -43,19 +43,19 @@ function VerticalAutoScrollCarousel() {
     <div className="mb-2 d-flex flex-column align-items-center "
       ref={containerRef}
       style={{
-        height: "1250px",
+        height: "2250px",
         overflowY: "hidden",
         scrollBehavior: "smooth",
       }}
     >
-      {[...images, ...images].map((src, index) => (
+      {[...images, ...images, ...images].map((src, index) => (
         <div key={index} className="mb-1">
           <img
             src={src}
             alt={`Slide ${index}`}
             style={{
-              width: "300px",
-              height: "300px",
+              width: "400px",
+              height: "400px",
               objectFit: "cover",
               display: "block",
             }}

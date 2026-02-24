@@ -754,7 +754,7 @@ const navigate = useNavigate();
         onMouseLeave={() => setHovered(false)}
         onClick={() => navigate(`/Buyer-List-Filter`)}
 
-   >view Buyer List</button>
+   >view Buyer ffList</button>
 
       </div>
 

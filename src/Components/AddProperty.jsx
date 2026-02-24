@@ -3968,9 +3968,9 @@ style={{ userSelect: 'none' }}>
           >
 
     {detail.value
-  ? ["Country", "State", "City", "District", "Nagar", "Area", "Street Name", "Door Number", "pinCode", "location Coordinates"].includes(detail.label)
-    ? `${detail.value.slice(0, 8)}...`
-    : detail.value
+  ? typeof detail.value === "string"
+    ? detail.value
+    : JSON.stringify(detail.value)
   : "N/A"}
              </p>
         </div>
