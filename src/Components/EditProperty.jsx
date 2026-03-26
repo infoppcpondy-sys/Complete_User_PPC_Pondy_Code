@@ -1859,7 +1859,7 @@ onClick={() => removePhoto(index)}>
 ) : videoError ? (
   <span style={{ color: "red", fontSize:"11px" }}>{videoError}</span>   
 ) : (
-  "Upload Property Videos"
+  "Upload Propertyyy Videos"
 )}
             </span>
           </label>

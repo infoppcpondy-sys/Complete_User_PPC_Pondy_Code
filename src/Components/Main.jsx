@@ -25,6 +25,7 @@ import mapicon from '../Assets/locations.png';
 import PropertyForm from './PropertyAssistance';
 import OwnerMenu from './OwnerMenu';
 import BuyerMenu from './BuyerMenu';
+import BuyerAssistance from './BuyerAssistance';
 import ZeroView from './ZeroView';
 import Navbar from "./Navbar";
 import FeaturedProperty from './FeatureProperty';
@@ -113,7 +114,14 @@ const Main = ({ phoneNumber: propPhoneNumber , viewportHeight}) => {
   }, [phoneNumber]);
   
   const [activeContent, setActiveContent] = useState(() => {
-    return localStorage.getItem('lastActiveContent') || 'topPyProperty';
+    const { initialContent } = location.state || {};
+    return initialContent || localStorage.getItem('lastActiveContent') || 'topPyProperty';
+  });
+
+  // Capture freshLogin state from location
+  const [freshLoginState, setFreshLoginState] = useState(() => {
+    const { freshLogin } = location.state || {};
+    return freshLogin || localStorage.getItem('freshLogin') === 'true';
   });
   
   useEffect(() => {
@@ -167,10 +175,12 @@ case 'topPropertyVideo': return <PropertyVideo />;
       case 'topMyProperty': return <MyProperty phoneNumber={phoneNumber} />;
       case 'topOwnerMenu': return <OwnerMenu phoneNumber={phoneNumber} />;
       case 'topBuyerMenu': return <BuyerMenu phoneNumber={phoneNumber} />;
-      case 'bottomHome': return <PropertyCards phoneNumber={phoneNumber} />;
+      case 'bottomHome': return <AllProperty phoneNumber={phoneNumber} freshLogin={freshLoginState} setActiveContent={setActiveContent} />;
       case 'bottomProperty': return <MyProperty phoneNumber={phoneNumber} />;
       case 'bottomAdd': return <AddProps phoneNumber={phoneNumber} />;
-      case 'bottomBuyer': return <PropertyForm phoneNumber={phoneNumber} />;
+      case 'bottomAddSeller': return <AddProps phoneNumber={phoneNumber} />;
+      case 'bottomBuyer': return <BuyerAssistance phoneNumber={phoneNumber} />;
+      case 'bottomBuyerAssistance': return <BuyerAssistance phoneNumber={phoneNumber} />;
       case 'bottomMore': return <MoreComponent phoneNumber={phoneNumber} />;
       default: return <Nopage />;
     }

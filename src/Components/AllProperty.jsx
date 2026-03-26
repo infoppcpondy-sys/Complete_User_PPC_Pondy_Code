@@ -5,6 +5,7 @@ import { Container, Row, Col } from "react-bootstrap";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
+import OptionPopup from './OptionPopup';
 import { 
   FaFilter, FaHome, FaCity, FaRupeeSign, FaBed, FaCheck, FaTimes, 
   FaTools, FaIdCard, FaCalendarAlt, FaUserAlt, FaRulerCombined, FaBath, 
@@ -114,7 +115,7 @@ label.open(map, marker);
     />
   );
 };
-const AllProperty = () => {
+const AllProperty = ({ freshLogin = false, setActiveContent = null }) => {
   const [properties, setProperties] = useState([]);
   const [isSearchAnimating, setIsSearchAnimating] = useState(false);
    const [filters, setFilters] = useState({ 
@@ -142,6 +143,8 @@ const AllProperty = () => {
   const [showMap, setShowMap] = useState(false);
   const [showNoPropertiesModal, setShowNoPropertiesModal] = useState(false);
   const [showPropertyResultModal, setShowPropertyResultModal] = useState(false);
+  const [showBuyerAssistancePopup, setShowBuyerAssistancePopup] = useState(false);
+  const [showBuyerAssistanceSuccess, setShowBuyerAssistanceSuccess] = useState(false);
   const [searchedProperty, setSearchedProperty] = useState(null);
 
   const [clickedCar, setClickedCar] = useState([]);
@@ -150,6 +153,10 @@ const AllProperty = () => {
     const storedPhoneNumber = location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
 
       const [phoneNumber, setPhoneNumber] = useState(storedPhoneNumber);
+  
+  // Role Selection Popup States
+  const [showRolePopup, setShowRolePopup] = useState(false);
+  const [selectedRole, setSelectedRole] = useState(localStorage.getItem('userRole') || null);
   
   // Animation loop for search button: 0-4s (image), 4-8s (animated up), 8-11s (return)
   useEffect(() => {
@@ -160,6 +167,16 @@ const AllProperty = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  // Show role selection popup on successful login
+  useEffect(() => {
+    // Show popup every time user logs in (fresh login)
+    const hasFreshLogin = freshLogin || localStorage.getItem('freshLogin') === 'true';
+    
+    if (phoneNumber && hasFreshLogin) {
+      setShowRolePopup(true);
+    }
+  }, [phoneNumber, freshLogin]);
   
 
   useEffect(() => {
@@ -209,6 +226,7 @@ const AllProperty = () => {
   const [selectedAreaName, setSelectedAreaName] = useState('');
   const [nearbyPincodes, setNearbyPincodes] = useState([]);
   const [selectedPincode, setSelectedPincode] = useState('');
+  const filtersRef = useRef(null);
 
   // Filter state variables
   const [selectedPropertyModes, setSelectedPropertyModes] = useState([]);
@@ -1083,6 +1101,9 @@ const handleAreaSelect = (suggestion) => {
 const handleAreaSearch = (areaName) => {
   if (!areaName) return;
 
+  // set the currently searched area name
+  setSelectedAreaName(areaName);
+
   const filteredByArea = mergedData.filter((property) => {
     if (property.type === 'upload') return false;
     
@@ -1095,6 +1116,15 @@ const handleAreaSearch = (areaName) => {
 
   setSelectedAreaProperties(filteredByArea);
   setAreaSearchPerformed(true);
+
+  // reset filter selections when a new area search occurs
+  setSelectedPropertyModes([]);
+  setSelectedPropertyTypes([]);
+  setSelectedPriceRange('');
+  setSelectedBedrooms('');
+  setSelectedFloors('');
+  setSelectedAreas([]);
+  setFiltersApplied(false);
 
   // Get the pincode for selected area
   const selectedPincode = areaPincodeMap[areaName];
@@ -1118,6 +1148,14 @@ const handleSearchAgain = () => {
   setAreaSuggestions([]);
   setNearbyPincodes([]);
   setSelectedPincode('');
+  // Reset all filters as well
+  setSelectedPropertyModes([]);
+  setSelectedPropertyTypes([]);
+  setSelectedPriceRange('');
+  setSelectedBedrooms('');
+  setSelectedFloors('');
+  setSelectedAreas([]);
+  setFiltersApplied(false);
 };
 
 const handleHomeClick = () => {
@@ -1142,6 +1180,14 @@ const handleNearbyPincodeClick = (nearbyPincode, areas) => {
   setAreaSearchValue('');
   setShowAreaSuggestions(false);
   setAreaSuggestions([]);
+  // clear filters when switching to nearby pincode
+  setSelectedPropertyModes([]);
+  setSelectedPropertyTypes([]);
+  setSelectedPriceRange('');
+  setSelectedBedrooms('');
+  setSelectedFloors('');
+  setSelectedAreas([]);
+  setFiltersApplied(false);
 
   if (filteredByNearby.length === 0) {
     setShowNoAreaPropertiesModal(true);
@@ -1149,6 +1195,169 @@ const handleNearbyPincodeClick = (nearbyPincode, areas) => {
 };
 
   // Filter handlers
+  const handlePropertyModeSelect = (values) => {
+    setSelectedPropertyModes(values);
+    setShowPropertyModeOptions(false);
+    
+    // Cascade to Property Type popup if Residential is selected
+    if (values.includes('Residential')) {
+      setTimeout(() => {
+        setShowPropertyTypeOptions(true);
+      }, 100);
+    }
+  };
+
+  const handlePropertyTypeSelect = (values) => {
+    setSelectedPropertyTypes(values);
+    setShowPropertyTypeOptions(false);
+    
+    // Cascade to Price Range if property types selected
+    if (values.length > 0) {
+      setTimeout(() => {
+        setShowPriceOptions(true);
+      }, 100);
+    }
+  };
+
+  const handlePriceRangeSelect = (range) => {
+    setSelectedPriceRange(range.label);
+    setShowPriceOptions(false);
+    
+    // Cascade to Bedroom selection
+    setTimeout(() => {
+      setShowBedroomOptions(true);
+    }, 100);
+  };
+
+  const handleBedroomSelect = (value) => {
+    const bhkNumber = value.split(' ')[0];
+    setSelectedBedrooms(bhkNumber);
+    setShowBedroomOptions(false);
+    
+    // Cascade to Floor selection
+    setTimeout(() => {
+      setShowFloorOptions(true);
+    }, 100);
+  };
+
+  const handleFloorSelect = (floor) => {
+    setSelectedFloors(floor);
+    setShowFloorOptions(false);
+  };
+
+  const handleSearchFilters = () => {
+    // Show buyer assistance confirmation popup
+    setShowBuyerAssistancePopup(true);
+  };
+
+  const handleBuyerAssistanceYes = async () => {
+    setShowBuyerAssistancePopup(false);
+    
+    try {
+      // Get min and max price from selected price range
+      let minPrice = '';
+      let maxPrice = '';
+      if (selectedPriceRange) {
+        const priceRange = priceRanges.find(r => r.label === selectedPriceRange);
+        if (priceRange) {
+          minPrice = priceRange.min;
+          maxPrice = priceRange.max === Infinity ? '' : priceRange.max;
+        }
+      }
+      
+      // Prepare filter data
+      const filterData = {
+        propertyMode: selectedPropertyModes.length > 0 ? selectedPropertyModes[0] : 'N/A',
+        propertyType: selectedPropertyTypes.length > 0 ? selectedPropertyTypes[0] : 'N/A',
+        minPrice: minPrice || 'N/A',
+        maxPrice: maxPrice || 'N/A',
+        BHK: selectedBedrooms || 'N/A',
+        floorNo: selectedFloors || 'N/A',
+        area: selectedAreaName || 'N/A',
+        phoneNumber: phoneNumber || 'N/A',
+        baName: 'N/A',
+        state: 'N/A',
+        pinCode: 'N/A',
+      };
+      
+      // Create buyer assistance directly via API
+      const response = await axios.post(
+        `${process.env.REACT_APP_API_URL}/add-buyerAssistance`,
+        filterData
+      );
+      
+      if (response.data?.data) {
+        // Show success popup
+        setShowBuyerAssistanceSuccess(true);
+      }
+    } catch (error) {
+      console.error('Error creating buyer assistance:', error);
+      alert('Error creating buyer assistance. Please try again.');
+    }
+  };
+
+  const handleBuyerAssistanceNo = () => {
+    setShowBuyerAssistancePopup(false);
+    // Apply filters and show properties
+    applyFilters();
+  };
+
+  const handleBuyerAssistanceSuccessOK = () => {
+    setShowBuyerAssistanceSuccess(false);
+    // Apply filters and show the filtered properties
+    applyFilters();
+  };
+
+  const getOrdinalFloor = (floor) => {
+    if (floor === '1') return '1st';
+    if (floor === '2') return '2nd';
+    if (floor === '3') return '3rd';
+    return floor + 'th';
+  };
+
+  // Role Selection Handlers
+  const handleRoleSelect = (role) => {
+    setSelectedRole(role);
+    localStorage.setItem('userRole', role);
+    localStorage.removeItem('freshLogin');
+    setShowRolePopup(false);
+
+    // Show appropriate content based on selected role - staying in same frame
+    if (role === 'Seller') {
+      // Show add property form for sellers within the same mobile frame
+      if (setActiveContent) {
+        setActiveContent('bottomAddSeller');
+      } else {
+        navigate('/add-form');
+      }
+    } else if (role === 'Buyer') {
+      // Show buyer assistance for buyers within the same mobile frame
+      if (setActiveContent) {
+        setActiveContent('bottomBuyerAssistance');
+      } else {
+        const phoneNum = phoneNumber.replace(/\+/g, '') || storedPhoneNumber.replace(/\+/g, '');
+        navigate(`/buyer-assistance/${phoneNum}`);
+      }
+    } else if (role === 'Visitor') {
+      // Visitor stays on properties page
+      if (setActiveContent) {
+        setActiveContent('bottomHome');
+      }
+      setShowRolePopup(false);
+    }
+  };
+
+  const handleRolePopupClose = () => {
+    // Can close without selecting, stays on properties page
+    localStorage.removeItem('freshLogin');
+    setShowRolePopup(false);
+    
+    // Keep showing AllProperty page if setActiveContent callback is available
+    if (setActiveContent) {
+      setActiveContent('bottomHome');
+    }
+  };
+
   const handlePropertyModeChange = (mode) => {
     setSelectedPropertyModes(
       selectedPropertyModes.includes(mode)
@@ -1185,6 +1394,14 @@ const handleNearbyPincodeClick = (nearbyPincode, areas) => {
     setSelectedFloors('');
     setSelectedAreas([]);
     setFiltersApplied(false);
+    // Also reset area search
+    setAreaSearchValue('');
+    setSelectedAreaProperties([]);
+    setAreaSearchPerformed(false);
+    setSelectedAreaName('');
+    setAreaSuggestions([]);
+    setNearbyPincodes([]);
+    setSelectedPincode('');
   };
 
   const getFilteredProperties = () => {
@@ -1241,15 +1458,96 @@ const handleNearbyPincodeClick = (nearbyPincode, areas) => {
     return filtered;
   };
 
-  const handleCardClick = (ppcId, phoneNumber) => {
-   const stored = JSON.parse(localStorage.getItem('clickedCar')) || [];
-  if (!stored.includes(ppcId)) {
-    stored.push(ppcId);
-    localStorage.setItem('clickedCar', JSON.stringify(stored));
-  }
-      navigate(`/detail/${ppcId}`, { state: { phoneNumber } });
+  // Send property visit notification to user via WhatsApp
+  const sendUserPropertyNotification = async (userPhone, property) => {
+    try {
+      // Format phone number for WhatsApp (remove non-digits and ensure country code)
+      const mobileNumber = String(userPhone).replace(/\D/g, ""); // Remove all non-numeric characters
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
 
-};
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi There 👋
+
+✅ Your currently visit the property!
+
+🆔 Rent ID: ${property.ppcId}
+📍 Location: ${property.location || 'N/A'}
+👨‍💼 Owner: ${property.ownerName || 'Owner'}
+📱 Phone: ${property.phoneNumber || 'N/A'}
+
+❤️ We'll notify the owner about your action
+
+Thank you for using Pondy Property🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ User property visit notification sent to", whatsappNumber);
+        return true;
+      }
+    } catch (whatsAppError) {
+      console.log("⚠️ User notification delivery failed (non-blocking):", whatsAppError.message);
+      return false;
+    }
+  };
+
+  // Send property visited notification to owner via WhatsApp
+  const sendOwnerPropertyNotification = async (ownerPhone, userPhone, property) => {
+    try {
+      // Format phone number for WhatsApp (remove non-digits and ensure country code)
+      const mobileNumber = String(ownerPhone).replace(/\D/g, ""); // Remove all non-numeric characters
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi There 👋
+
+✅ Your property has been viewed by ${userPhone}
+
+🏠 Property: ${property.propertyName || 'Farm House'} (Rent ID: ${property.ppcId})
+📍 Location: ${property.location || 'N/A'}
+👨‍💼 Owner: ${property.ownerName || 'Owner'}
+
+Thank you for using Pondy property 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Owner property visit notification sent to", whatsappNumber);
+        return true;
+      }
+    } catch (whatsAppError) {
+      console.log("⚠️ Owner notification delivery failed (non-blocking):", whatsAppError.message);
+      return false;
+    }
+  };
+
+  const handleCardClick = async (ppcId, phoneNumber) => {
+    const stored = JSON.parse(localStorage.getItem('clickedCar')) || [];
+    if (!stored.includes(ppcId)) {
+      stored.push(ppcId);
+      localStorage.setItem('clickedCar', JSON.stringify(stored));
+    }
+
+    // Find the property details
+    const property = filteredProperties.find(p => p.ppcId === ppcId);
+    
+    // Send notifications to both user and owner (non-blocking)
+    if (property) {
+      // Send user notification
+      if (phoneNumber) {
+        await sendUserPropertyNotification(phoneNumber, property);
+      }
+      
+      // Send owner notification
+      if (property.phoneNumber) {
+        await sendOwnerPropertyNotification(property.phoneNumber, phoneNumber, property);
+      }
+    }
+
+    navigate(`/detail/${ppcId}`, { state: { phoneNumber, properties: filteredProperties } });
+  };
 const totalUploads = useMemo(() => {
   return uploads.flatMap(upload =>
     (upload.images || []).map(img => ({
@@ -1293,11 +1591,194 @@ useEffect(() => {
 
 }, [filteredProperties, totalUploads]);
 
+  useEffect(() => {
+    // Scroll to filters section when area search is performed
+    if (areaSearchPerformed && filtersRef.current) {
+      setTimeout(() => {
+        filtersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+  }, [areaSearchPerformed]);
+
     return (
     <Container fluid className="p-0 w-100 d-flex align-items-center justify-content-center ">
       <Helmet>
         <title>Pondy Property | Properties</title>
       </Helmet>
+
+      {/* Role Selection Popup */}
+      {showRolePopup && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '0',
+            left: '0',
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(5px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: 'white',
+              borderRadius: '20px',
+              padding: '40px 30px',
+              maxWidth: '450px',
+              width: '90%',
+              boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)',
+              textAlign: 'center',
+              animation: 'slideUp 0.3s ease-out',
+            }}
+          >
+            <style>{`
+              @keyframes slideUp {
+                from {
+                  opacity: 0;
+                  transform: translateY(30px);
+                }
+                to {
+                  opacity: 1;
+                  transform: translateY(0);
+                }
+              }
+            `}</style>
+
+            {/* Close Button */}
+            <button
+              onClick={handleRolePopupClose}
+              style={{
+                position: 'absolute',
+                top: '15px',
+                right: '15px',
+                backgroundColor: 'transparent',
+                border: 'none',
+                fontSize: '24px',
+                cursor: 'pointer',
+                color: '#666',
+              }}
+            >
+              ✕
+            </button>
+
+            {/* Popup Title */}
+            <h2
+              style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                color: '#333',
+                marginBottom: '10px',
+              }}
+            >
+              Select Your Role
+            </h2>
+            <p
+              style={{
+                fontSize: '14px',
+                color: '#666',
+                marginBottom: '30px',
+              }}
+            >
+              Choose how you'd like to use Pondy Property
+            </p>
+
+            {/* Role Buttons */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              {/* Buyer Button */}
+              <button
+                onClick={() => handleRoleSelect('Buyer')}
+                style={{
+                  padding: '16px 20px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  fontSize: '16px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  backgroundColor: '#007BFF',
+                  color: 'white',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 4px 12px rgba(0, 123, 255, 0.3)',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#0056b3';
+                  e.target.style.transform = 'translateY(-2px)';
+                  e.target.style.boxShadow = '0 6px 16px rgba(0, 123, 255, 0.4)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = '#007BFF';
+                  e.target.style.transform = 'translateY(0)';
+                  e.target.style.boxShadow = '0 4px 12px rgba(0, 123, 255, 0.3)';
+                }}
+              >
+                🏠 Buyer
+              </button>
+
+              {/* Seller Button */}
+              <button
+                onClick={() => handleRoleSelect('Seller')}
+                style={{
+                  padding: '16px 20px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  fontSize: '16px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  backgroundColor: '#28a745',
+                  color: 'white',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 4px 12px rgba(40, 167, 69, 0.3)',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#1e7e34';
+                  e.target.style.transform = 'translateY(-2px)';
+                  e.target.style.boxShadow = '0 6px 16px rgba(40, 167, 69, 0.4)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = '#28a745';
+                  e.target.style.transform = 'translateY(0)';
+                  e.target.style.boxShadow = '0 4px 12px rgba(40, 167, 69, 0.3)';
+                }}
+              >
+                🏘️ Seller
+              </button>
+
+              {/* Visitor Button */}
+              <button
+                onClick={() => handleRoleSelect('Visitor')}
+                style={{
+                  padding: '16px 20px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  fontSize: '16px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  backgroundColor: '#6c757d',
+                  color: 'white',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 4px 12px rgba(108, 117, 125, 0.3)',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#545b62';
+                  e.target.style.transform = 'translateY(-2px)';
+                  e.target.style.boxShadow = '0 6px 16px rgba(108, 117, 125, 0.4)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = '#6c757d';
+                  e.target.style.transform = 'translateY(0)';
+                  e.target.style.boxShadow = '0 4px 12px rgba(108, 117, 125, 0.3)';
+                }}
+              >
+                👤 Visitor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Row className="g-3 w-100 ">
         <Col lg={12} className="d-flex align-items-center justify-content-center pt-2 m-0">
         
@@ -3635,12 +4116,29 @@ useEffect(() => {
                     e.currentTarget.style.boxShadow = '0 2px 8px rgba(111, 183, 178, 0.1)';
                   }}
                   >
-                    <BiSearchAlt color="#9CA3AF" fontSize={20} style={{ marginRight: '12px' }} />
+                    <BiSearchAlt
+                  color="#9CA3AF"
+                  fontSize={20}
+                  style={{ marginRight: '12px', cursor: 'pointer' }}
+                  onClick={() => {
+                    if (areaSearchValue.trim()) {
+                      handleAreaSearch(areaSearchValue);
+                      setSelectedAreaName(areaSearchValue);
+                    }
+                  }}
+                />
                     <input
                       type="text"
                       placeholder="Enter Area Name or Pincode"
                       value={areaSearchValue}
                       onChange={(e) => handleAreaInputChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && areaSearchValue.trim()) {
+                          handleAreaSearch(areaSearchValue);
+                          setSelectedAreaName(areaSearchValue);
+                          setShowAreaSuggestions(false);
+                        }
+                      }}
                       style={{
                         flex: 1,
                         border: 'none',
@@ -3751,8 +4249,9 @@ useEffect(() => {
                 )}
               </div>
 
-              {/* Filters Section */}
-              <div style={{
+              {/* Filters Section - Only show after area search */}
+              {areaSearchPerformed && (
+              <div ref={filtersRef} style={{
                 padding: '20px',
                 marginBottom: '20px',
                 backgroundColor: '#fff',
@@ -3764,12 +4263,12 @@ useEffect(() => {
                   fontWeight: 700,
                   marginBottom: '15px',
                   fontSize: '16px',
-                }}>Filters</h5>
+                }}>Filters {selectedAreaName ? `for ${selectedAreaName}` : ''}</h5>
 
                 {/* Filter Pills Grid */}
                 <div style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gridTemplateColumns: 'repeat(2, 1fr)',
                   gap: '10px',
                   marginBottom: '15px',
                 }}>
@@ -3780,7 +4279,6 @@ useEffect(() => {
                       setShowPropertyTypeOptions(false);
                       setShowBedroomOptions(false);
                       setShowFloorOptions(false);
-                      setShowAreaOptions(false);
                       setShowPropertyModeOptions(!showPropertyModeOptions);
                     }}
                     style={{
@@ -3808,7 +4306,6 @@ useEffect(() => {
                       setShowPriceOptions(false);
                       setShowBedroomOptions(false);
                       setShowFloorOptions(false);
-                      setShowAreaOptions(false);
                       setShowPropertyTypeOptions(!showPropertyTypeOptions);
                     }}
                     style={{
@@ -3836,7 +4333,6 @@ useEffect(() => {
                       setShowPropertyTypeOptions(false);
                       setShowBedroomOptions(false);
                       setShowFloorOptions(false);
-                      setShowAreaOptions(false);
                       setShowPriceOptions(!showPriceOptions);
                     }}
                     style={{
@@ -3864,7 +4360,6 @@ useEffect(() => {
                       setShowPropertyTypeOptions(false);
                       setShowPriceOptions(false);
                       setShowFloorOptions(false);
-                      setShowAreaOptions(false);
                       setShowBedroomOptions(!showBedroomOptions);
                     }}
                     style={{
@@ -3892,7 +4387,6 @@ useEffect(() => {
                       setShowPropertyTypeOptions(false);
                       setShowPriceOptions(false);
                       setShowBedroomOptions(false);
-                      setShowAreaOptions(false);
                       setShowFloorOptions(!showFloorOptions);
                     }}
                     style={{
@@ -3912,263 +4406,326 @@ useEffect(() => {
                   >
                     Floor({selectedFloors ? 1 : 0}) ▼
                   </button>
-
-                  {/* Area Filter Pill */}
-                  <button
-                    onClick={() => {
-                      setShowPropertyModeOptions(false);
-                      setShowPropertyTypeOptions(false);
-                      setShowPriceOptions(false);
-                      setShowBedroomOptions(false);
-                      setShowFloorOptions(false);
-                      setShowAreaOptions(!showAreaOptions);
-                    }}
-                    style={{
-                      padding: '8px 14px',
-                      backgroundColor: '#f5f5f5',
-                      border: '1px solid #ddd',
-                      borderRadius: '20px',
-                      fontSize: '13px',
-                      color: '#2F747F',
-                      cursor: 'pointer',
-                      fontWeight: 500,
-                      transition: 'all 0.3s ease',
-                      textAlign: 'center',
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
-                  >
-                    Area({selectedAreas.length}) ▼
-                  </button>
                 </div>
 
-                {/* Expanded Options Sections */}
+                {/* Property Mode Popup */}
                 {showPropertyModeOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Property Mode</h6>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      {propertyModes.map((mode) => (
-                        <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={selectedPropertyModes.includes(mode)}
-                            onChange={() => handlePropertyModeChange(mode)}
-                            style={{ cursor: 'pointer' }}
-                          />
-                          <span style={{ color: '#2F747F', fontSize: '13px' }}>{mode}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                  <OptionPopup
+                    title="Select Property Mode"
+                    options={propertyModes}
+                    selectedValues={selectedPropertyModes}
+                    isMultiSelect={true}
+                    onSelect={handlePropertyModeSelect}
+                    onNext={() => setShowPropertyTypeOptions(true)}
+                    onSearch={handleSearchFilters}
+                    onClose={() => setShowPropertyModeOptions(false)}
+                  />
                 )}
 
+                {/* Property Type Popup */}
                 {showPropertyTypeOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                    maxHeight: '250px',
-                    overflowY: 'auto',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Property Type</h6>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                      gap: '8px',
-                    }}>
-                      {propertyTypes.map((type) => (
-                        <label key={type} style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          cursor: 'pointer',
-                          padding: '6px 8px',
-                          backgroundColor: selectedPropertyTypes.includes(type) ? '#E8F5F3' : '#fff',
-                          borderRadius: '6px',
-                          border: selectedPropertyTypes.includes(type) ? '1px solid #6EB7B2' : '1px solid #ddd',
-                        }}>
-                          <input
-                            type="checkbox"
-                            checked={selectedPropertyTypes.includes(type)}
-                            onChange={() => handlePropertyTypeChange(type)}
-                            style={{ cursor: 'pointer' }}
-                          />
-                          <span style={{ color: '#2F747F', fontSize: '12px' }}>{type}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                  <OptionPopup
+                    title="Select Property Type"
+                    options={propertyTypes}
+                    selectedValues={selectedPropertyTypes}
+                    isMultiSelect={true}
+                    onSelect={handlePropertyTypeSelect}
+                    onNext={() => setShowPriceOptions(true)}
+                    onSearch={handleSearchFilters}
+                    onClose={() => setShowPropertyTypeOptions(false)}
+                  />
                 )}
 
                 {showPriceOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Rent</h6>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))',
-                      gap: '8px',
-                    }}>
-                      {priceRanges.map((range) => (
-                        <div
-                          key={range.label}
-                          onClick={() => {
-                            setSelectedPriceRange(range.label);
-                            setShowPriceOptions(false);
-                          }}
-                          style={{
-                            cursor: 'pointer',
-                            padding: '10px 8px',
-                            borderRadius: '6px',
-                            border: selectedPriceRange === range.label ? '2px solid #6EB7B2' : '1px solid #ddd',
-                            backgroundColor: selectedPriceRange === range.label ? '#E8F5F3' : '#fff',
-                            textAlign: 'center',
-                            transition: 'all 0.3s ease',
-                          }}
-                        >
-                          <div style={{ fontSize: '18px', marginBottom: '3px' }}>💰</div>
-                          <div style={{
-                            fontSize: '11px',
-                            color: '#2F747F',
-                            fontWeight: 500,
-                          }}>
-                            {range.label}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <OptionPopup
+                    title="Select Rent"
+                    options={priceRanges.map(range => range.label)}
+                    selectedValues={selectedPriceRange}
+                    isMultiSelect={false}
+                    onSelect={(label) => {
+                      const range = priceRanges.find(r => r.label === label);
+                      if (range) {
+                        handlePriceRangeSelect(range);
+                      }
+                    }}
+                    onNext={() => setShowBedroomOptions(true)}
+                    onSearch={handleSearchFilters}
+                    onClose={() => setShowPriceOptions(false)}
+                  />
                 )}
 
                 {showBedroomOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Bedroom</h6>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
-                      gap: '8px',
-                    }}>
-                      {bedrooms.map((br) => (
-                        <button
-                          key={br}
-                          onClick={() => setSelectedBedrooms(br)}
-                          style={{
-                            padding: '8px',
-                            borderRadius: '6px',
-                            border: selectedBedrooms === br ? '2px solid #6EB7B2' : '1px solid #ddd',
-                            backgroundColor: selectedBedrooms === br ? '#E8F5F3' : '#fff',
-                            color: '#2F747F',
-                            fontSize: '12px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            transition: 'all 0.3s ease',
-                          }}
-                        >
-                          {br} BHK
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <OptionPopup
+                    title="Select BHK (Bedrooms)"
+                    options={bedrooms.map(br => `${br} BHK`)}
+                    selectedValues={selectedBedrooms ? `${selectedBedrooms} BHK` : ''}
+                    isMultiSelect={false}
+                    onSelect={handleBedroomSelect}
+                    onNext={() => setShowFloorOptions(true)}
+                    onSearch={handleSearchFilters}
+                    onClose={() => setShowBedroomOptions(false)}
+                  />
                 )}
 
                 {showFloorOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Floor</h6>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
-                      gap: '8px',
-                    }}>
-                      {floors.map((floor) => (
+                  <OptionPopup
+                    title="Select Floor"
+                    options={floors.map(floor => getOrdinalFloor(floor))}
+                    selectedValues={selectedFloors ? getOrdinalFloor(selectedFloors) : ''}
+                    isMultiSelect={false}
+                    onSelect={(ordinalFloor) => {
+                      const floorNumber = ordinalFloor.replace(/st|nd|rd|th/, '');
+                      setSelectedFloors(floorNumber);
+                    }}
+                    onSearch={handleSearchFilters}
+                    onClose={() => setShowFloorOptions(false)}
+                  />
+                )}
+
+                {/* Buyer Assistance Confirmation Popup */}
+                {showBuyerAssistancePopup && (
+                  <div
+                    style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 10000,
+                      animation: 'fadeIn 0.3s ease-in',
+                    }}
+                  >
+                    <div
+                      style={{
+                        backgroundColor: '#fff',
+                        borderRadius: '12px',
+                        padding: '30px',
+                        width: '90%',
+                        maxWidth: '400px',
+                        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+                        textAlign: 'center',
+                        animation: 'slideUp 0.3s ease-out',
+                      }}
+                    >
+                      <h3
+                        style={{
+                          color: '#2F747F',
+                          marginBottom: '20px',
+                          fontSize: '18px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        Find the right property
+                      </h3>
+                      <p
+                        style={{
+                          color: '#666',
+                          marginBottom: '30px',
+                          fontSize: '14px',
+                        }}
+                      >
+                        Get expert guidance to find your perfect property match
+                      </p>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '12px',
+                          justifyContent: 'center',
+                        }}
+                      >
                         <button
-                          key={floor}
-                          onClick={() => setSelectedFloors(floor)}
+                          onClick={handleBuyerAssistanceNo}
                           style={{
-                            padding: '8px',
+                            padding: '12px 24px',
+                            backgroundColor: '#f0f0f0',
+                            color: '#333',
+                            border: 'none',
                             borderRadius: '6px',
-                            border: selectedFloors === floor ? '2px solid #6EB7B2' : '1px solid #ddd',
-                            backgroundColor: selectedFloors === floor ? '#E8F5F3' : '#fff',
-                            color: '#2F747F',
-                            fontSize: '12px',
-                            fontWeight: 500,
                             cursor: 'pointer',
-                            transition: 'all 0.3s ease',
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            flex: 1,
+                            transition: 'all 0.2s ease',
                           }}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.backgroundColor = '#e0e0e0')
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.backgroundColor = '#f0f0f0')
+                          }
                         >
-                          {floor === '1' ? '1st' : floor === '2' ? '2nd' : floor === '3' ? '3rd' : floor + 'th'}
+                          No
                         </button>
-                      ))}
+                        <button
+                          onClick={handleBuyerAssistanceYes}
+                          style={{
+                            padding: '12px 24px',
+                            backgroundColor: '#6CBAAF',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            flex: 1,
+                            transition: 'all 0.2s ease',
+                          }}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.backgroundColor = '#5a9a95')
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.backgroundColor = '#6CBAAF')
+                          }
+                        >
+                          Continue
+                          
+                        </button>
+                      </div>
                     </div>
+
+                    <style>{`
+                      @keyframes fadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                      }
+                      @keyframes slideUp {
+                        from {
+                          transform: translateY(30px);
+                          opacity: 0;
+                        }
+                        to {
+                          transform: translateY(0);
+                          opacity: 1;
+                        }
+                      }
+                    `}</style>
                   </div>
                 )}
 
-                {showAreaOptions && (
-                  <div style={{
-                    marginBottom: '15px',
-                    padding: '12px',
-                    backgroundColor: '#F0F9F7',
-                    borderRadius: '8px',
-                    border: '1px solid #ddd',
-                    maxHeight: '250px',
-                    overflowY: 'auto',
-                  }}>
-                    <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Area</h6>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                      gap: '8px',
-                    }}>
-                      {areasList.map((area) => (
-                        <label key={area} style={{
+                {/* Buyer Assistance Success Popup */}
+                {showBuyerAssistanceSuccess && (
+                  <div
+                    style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 10001,
+                      animation: 'fadeIn 0.3s ease-in',
+                    }}
+                  >
+                    <div
+                      style={{
+                        backgroundColor: '#fff',
+                        borderRadius: '16px',
+                        padding: '40px 30px',
+                        width: '90%',
+                        maxWidth: '420px',
+                        boxShadow: '0 25px 70px rgba(0, 0, 0, 0.25)',
+                        textAlign: 'center',
+                        animation: 'slideUp 0.3s ease-out',
+                      }}
+                    >
+                      {/* Success Icon */}
+                      <div
+                        style={{
+                          width: '70px',
+                          height: '70px',
+                          backgroundColor: '#E8F5F3',
+                          borderRadius: '50%',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '5px',
+                          justifyContent: 'center',
+                          margin: '0 auto 20px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '40px',
+                            color: '#6CBAAF',
+                          }}
+                        >
+                          ✓
+                        </span>
+                      </div>
+
+                      <h3
+                        style={{
+                          color: '#2F747F',
+                          marginBottom: '12px',
+                          fontSize: '20px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Buyer Assistance Created!
+                      </h3>
+                      <p
+                        style={{
+                          color: '#666',
+                          marginBottom: '30px',
+                          fontSize: '14px',
+                          lineHeight: '1.6',
+                        }}
+                      >
+                        Your buyer assistance request has been created successfully. Now let's find your perfect property from the filtered results.
+                      </p>
+
+                      <button
+                        onClick={handleBuyerAssistanceSuccessOK}
+                        style={{
+                          width: '100%',
+                          padding: '14px 24px',
+                          backgroundColor: '#6CBAAF',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: '8px',
                           cursor: 'pointer',
-                          padding: '6px 8px',
-                          backgroundColor: selectedAreas.includes(area) ? '#E8F5F3' : '#fff',
-                          borderRadius: '6px',
-                          border: selectedAreas.includes(area) ? '1px solid #6EB7B2' : '1px solid #ddd',
-                        }}>
-                          <input
-                            type="checkbox"
-                            checked={selectedAreas.includes(area)}
-                            onChange={() => handleAreaChange(area)}
-                            style={{ cursor: 'pointer' }}
-                          />
-                          <span style={{ color: '#2F747F', fontSize: '12px' }}>{area}</span>
-                        </label>
-                      ))}
+                          fontWeight: 600,
+                          fontSize: '14px',
+                          transition: 'all 0.2s ease',
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor = '#5a9a95')
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor = '#6CBAAF')
+                        }
+                      >
+                        View Filtered Properties
+                      </button>
                     </div>
+
+                    <style>{`
+                      @keyframes fadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                      }
+                      @keyframes slideUp {
+                        from {
+                          transform: translateY(30px);
+                          opacity: 0;
+                        }
+                        to {
+                          transform: translateY(0);
+                          opacity: 1;
+                        }
+                      }
+                    `}</style>
                   </div>
                 )}
 
                 {/* Selected Items Display */}
-                {(selectedPropertyModes.length > 0 || selectedPropertyTypes.length > 0 || selectedPriceRange || selectedBedrooms || selectedFloors || selectedAreas.length > 0) && (
+                {(selectedPropertyModes.length > 0 || selectedPropertyTypes.length > 0 || selectedPriceRange || selectedBedrooms || selectedFloors) && (
                   <div style={{
                     padding: '12px',
                     backgroundColor: '#E8F5F3',
@@ -4247,20 +4804,6 @@ useEffect(() => {
                           {selectedFloors === '1' ? '1st' : selectedFloors === '2' ? '2nd' : selectedFloors === '3' ? '3rd' : selectedFloors + 'th'} Floor <button onClick={() => setSelectedFloors('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
                         </span>
                       )}
-                      {selectedAreas.map((area) => (
-                        <span key={area} style={{
-                          backgroundColor: '#6EB7B2',
-                          color: '#fff',
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          fontSize: '11px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                        }}>
-                          {area} <button onClick={() => handleAreaChange(area)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
-                        </span>
-                      ))}
                     </div>
                   </div>
                 )}
@@ -4268,7 +4811,7 @@ useEffect(() => {
                 {/* Filter Buttons */}
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <button
-                    onClick={applyFilters}
+                    onClick={handleSearchFilters}
                     style={{
                       padding: '10px 20px',
                       backgroundColor: '#6EB7B2',
@@ -4311,6 +4854,7 @@ useEffect(() => {
                   </button>
                 </div>
               </div>
+              )}
 
          {loading ? (
   <div

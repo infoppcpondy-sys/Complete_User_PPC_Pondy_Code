@@ -498,23 +498,6 @@ const handleEdit = (ba_id) => {
   
 
                         <div className="d-flex justify-content-between align-items-center ps-2 pe-2 mt-5 mb-5 col-12">
-                        <button className="btn text-white px-3 py-1 mx-1" style={{ background: "#FF0000",  fontSize: "13px" }}
-         onClick={() => openConfirm("remove", requestData._id)}
-
-        onMouseOver={(e) => {
-          e.target.style.background = "#FF6700"; 
-          e.target.style.fontWeight = 600; 
-          e.target.style.transition = "background 0.3s ease"; 
-        }}
-        onMouseOut={(e) => {
-          e.target.style.background = "#FF4500"; 
-          e.target.style.fontWeight = 400; 
-
-        }}
->
-    REMOVE
-  </button>
-
       <button
         onClick={handleMatchClick}
         className="btn text-white px-3 py-1 mx-1"

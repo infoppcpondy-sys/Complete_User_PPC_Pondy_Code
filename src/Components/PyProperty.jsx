@@ -3,7 +3,7 @@
 
 
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Container, Row, Col } from "react-bootstrap";
 
 import { useLocation, useNavigate } from "react-router-dom";
@@ -63,6 +63,7 @@ const PyProperty = () => {
     const [showAreaOptions, setShowAreaOptions] = useState(false);
   
     const [phoneNumber, setPhoneNumber] = useState(storedPhoneNumber);
+    const filtersRef = useRef(null);
   useEffect(() => {
     const recordDashboardView = async () => {
       try {
@@ -268,6 +269,9 @@ const formatPrice = (price) => {
   const handleAreaSearch = (areaName) => {
     if (!areaName) return;
 
+    // set the currently searched area name
+    setSelectedAreaName(areaName);
+
     const filteredByArea = properties.filter((property) => {
       const propertyArea = property.area?.toLowerCase() || '';
       const propertyCity = property.city?.toLowerCase() || '';
@@ -278,6 +282,14 @@ const formatPrice = (price) => {
 
     setSelectedAreaProperties(filteredByArea);
     setAreaSearchPerformed(true);
+    // Reset filters when new area is searched
+    setSelectedPropertyModes([]);
+    setSelectedPropertyTypes([]);
+    setSelectedPriceRange('');
+    setSelectedBedrooms('');
+    setSelectedFloors('');
+    setSelectedAreas([]);
+    setFiltersApplied(false);
 
     // Get the pincode for selected area
     const selectedPincode = areaPincodeMap[areaName];
@@ -301,6 +313,14 @@ const formatPrice = (price) => {
     setAreaSuggestions([]);
     setNearbyPincodes([]);
     setSelectedPincode('');
+    // Reset all filters when search is cleared
+    setSelectedPropertyModes([]);
+    setSelectedPropertyTypes([]);
+    setSelectedPriceRange('');
+    setSelectedBedrooms('');
+    setSelectedFloors('');
+    setSelectedAreas([]);
+    setFiltersApplied(false);
   };
 
   const handleHomeClick = () => {
@@ -324,6 +344,14 @@ const formatPrice = (price) => {
     setAreaSearchValue('');
     setShowAreaSuggestions(false);
     setAreaSuggestions([]);
+    // Reset filters when new area is selected
+    setSelectedPropertyModes([]);
+    setSelectedPropertyTypes([]);
+    setSelectedPriceRange('');
+    setSelectedBedrooms('');
+    setSelectedFloors('');
+    setSelectedAreas([]);
+    setFiltersApplied(false);
 
     if (filteredByNearby.length === 0) {
       setShowNoAreaPropertiesModal(true);
@@ -503,8 +531,14 @@ useEffect(() => {
         }
       }, [properties]);
     
-  
-
+  useEffect(() => {
+    // Scroll to filters section when area search is performed
+    if (areaSearchPerformed && filtersRef.current) {
+      setTimeout(() => {
+        filtersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+  }, [areaSearchPerformed]);
 
   return (
     <Container fluid className="p-0 w-100 d-flex align-items-center justify-content-center ">
@@ -550,12 +584,29 @@ useEffect(() => {
               e.currentTarget.style.boxShadow = '0 2px 8px rgba(111, 183, 178, 0.1)';
             }}
             >
-              <BiSearchAlt color="#9CA3AF" fontSize={20} style={{ marginRight: '12px' }} />
+              <BiSearchAlt
+                color="#9CA3AF"
+                fontSize={20}
+                style={{ marginRight: '12px', cursor: 'pointer' }}
+                onClick={() => {
+                  if (areaSearchValue.trim()) {
+                    handleAreaSearch(areaSearchValue);
+                    setSelectedAreaName(areaSearchValue);
+                  }
+                }}
+              />
               <input
                 type="text"
                 placeholder="Enter Area Name or Pincode"
                 value={areaSearchValue}
                 onChange={(e) => handleAreaInputChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && areaSearchValue.trim()) {
+                    handleAreaSearch(areaSearchValue);
+                    setSelectedAreaName(areaSearchValue);
+                    setShowAreaSuggestions(false);
+                  }
+                }}
                 style={{
                   flex: 1,
                   border: 'none',
@@ -666,8 +717,9 @@ useEffect(() => {
           )}
         </div>
 
-        {/* Filters Section */}
-        <div style={{
+        {/* Filters Section - Only show after area search */}
+        {areaSearchPerformed && (
+        <div ref={filtersRef} style={{
           padding: '20px',
           marginBottom: '20px',
           backgroundColor: '#fff',
@@ -679,12 +731,12 @@ useEffect(() => {
             fontWeight: 700,
             marginBottom: '15px',
             fontSize: '16px',
-          }}>Filters</h5>
+          }}>Filters {selectedAreaName ? `for ${selectedAreaName}` : ''}</h5>
 
           {/* Filter Pills Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
+            gridTemplateColumns: 'repeat(2, 1fr)',
             gap: '10px',
             marginBottom: '15px',
           }}>
@@ -695,7 +747,6 @@ useEffect(() => {
                 setShowPropertyTypeOptions(false);
                 setShowBedroomOptions(false);
                 setShowFloorOptions(false);
-                setShowAreaOptions(false);
                 setShowPropertyModeOptions(!showPropertyModeOptions);
               }}
               style={{
@@ -723,7 +774,6 @@ useEffect(() => {
                 setShowPriceOptions(false);
                 setShowBedroomOptions(false);
                 setShowFloorOptions(false);
-                setShowAreaOptions(false);
                 setShowPropertyTypeOptions(!showPropertyTypeOptions);
               }}
               style={{
@@ -751,7 +801,6 @@ useEffect(() => {
                 setShowPropertyTypeOptions(false);
                 setShowBedroomOptions(false);
                 setShowFloorOptions(false);
-                setShowAreaOptions(false);
                 setShowPriceOptions(!showPriceOptions);
               }}
               style={{
@@ -779,7 +828,6 @@ useEffect(() => {
                 setShowPropertyTypeOptions(false);
                 setShowPriceOptions(false);
                 setShowFloorOptions(false);
-                setShowAreaOptions(false);
                 setShowBedroomOptions(!showBedroomOptions);
               }}
               style={{
@@ -807,7 +855,6 @@ useEffect(() => {
                 setShowPropertyTypeOptions(false);
                 setShowPriceOptions(false);
                 setShowBedroomOptions(false);
-                setShowAreaOptions(false);
                 setShowFloorOptions(!showFloorOptions);
               }}
               style={{
@@ -826,34 +873,6 @@ useEffect(() => {
               onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
             >
               Floor({selectedFloors ? 1 : 0}) ▼
-            </button>
-
-            {/* Area Filter Pill */}
-            <button
-              onClick={() => {
-                setShowPropertyModeOptions(false);
-                setShowPropertyTypeOptions(false);
-                setShowPriceOptions(false);
-                setShowBedroomOptions(false);
-                setShowFloorOptions(false);
-                setShowAreaOptions(!showAreaOptions);
-              }}
-              style={{
-                padding: '8px 14px',
-                backgroundColor: '#f5f5f5',
-                border: '1px solid #ddd',
-                borderRadius: '20px',
-                fontSize: '13px',
-                color: '#2F747F',
-                cursor: 'pointer',
-                fontWeight: 500,
-                transition: 'all 0.3s ease',
-                textAlign: 'center',
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E8F5F3'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
-            >
-              Area({selectedAreas.length}) ▼
             </button>
           </div>
 
@@ -1042,48 +1061,8 @@ useEffect(() => {
             </div>
           )}
 
-          {showAreaOptions && (
-            <div style={{
-              marginBottom: '15px',
-              padding: '12px',
-              backgroundColor: '#F0F9F7',
-              borderRadius: '8px',
-              border: '1px solid #ddd',
-              maxHeight: '250px',
-              overflowY: 'auto',
-            }}>
-              <h6 style={{ color: '#2F747F', marginBottom: '10px', fontSize: '12px', fontWeight: 600 }}>Area</h6>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                gap: '8px',
-              }}>
-                {areasList.map((area) => (
-                  <label key={area} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    cursor: 'pointer',
-                    padding: '6px 8px',
-                    backgroundColor: selectedAreas.includes(area) ? '#E8F5F3' : '#fff',
-                    borderRadius: '6px',
-                    border: selectedAreas.includes(area) ? '1px solid #6EB7B2' : '1px solid #ddd',
-                  }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedAreas.includes(area)}
-                      onChange={() => handleAreaChange(area)}
-                      style={{ cursor: 'pointer' }}
-                    />
-                    <span style={{ color: '#2F747F', fontSize: '12px' }}>{area}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Selected Items Display */}
-          {(selectedPropertyModes.length > 0 || selectedPropertyTypes.length > 0 || selectedPriceRange || selectedBedrooms || selectedFloors || selectedAreas.length > 0) && (
+          {(selectedPropertyModes.length > 0 || selectedPropertyTypes.length > 0 || selectedPriceRange || selectedBedrooms || selectedFloors) && (
             <div style={{
               padding: '12px',
               backgroundColor: '#E8F5F3',
@@ -1162,20 +1141,6 @@ useEffect(() => {
                     {selectedFloors === '1' ? '1st' : selectedFloors === '2' ? '2nd' : selectedFloors === '3' ? '3rd' : selectedFloors + 'th'} Floor <button onClick={() => setSelectedFloors('')} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
                   </span>
                 )}
-                {selectedAreas.map((area) => (
-                  <span key={area} style={{
-                    backgroundColor: '#6EB7B2',
-                    color: '#fff',
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    fontSize: '11px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}>
-                    {area} <button onClick={() => handleAreaChange(area)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '14px', padding: 0 }}>×</button>
-                  </span>
-                ))}
               </div>
             </div>
           )}
@@ -1226,6 +1191,7 @@ useEffect(() => {
             </button>
           </div>
         </div>
+        )}
 
       {loading ? (
   <div className="text-center my-4"

@@ -739,6 +739,45 @@ const formattedCreatedAt = Date.now
   ]);
   
   
+  // Indian States and Union Territories
+  const indianStatesAndUT = [
+    "Andaman and Nicobar Islands",
+    "Andhra Pradesh",
+    "Arunachal Pradesh",
+    "Assam",
+    "Bihar",
+    "Chandigarh",
+    "Chhattisgarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi",
+    "Goa",
+    "Gujarat",
+    "Haryana",
+    "Himachal Pradesh",
+    "Jharkhand",
+    "Karnataka",
+    "Kerala",
+    "Ladakh",
+    "Lakshadweep",
+    "Madhya Pradesh",
+    "Maharashtra",
+    "Manipur",
+    "Meghalaya",
+    "Mizoram",
+    "Nagaland",
+    "Odisha",
+    "Puducherry",
+    "Punjab",
+    "Rajasthan",
+    "Sikkim",
+    "Tamil Nadu",
+    "Telangana",
+    "Tripura",
+    "Uttar Pradesh",
+    "Uttarakhand",
+    "West Bengal"
+  ];
+
   const [dataList, setDataList] = useState({});
 
   const fetchDropdownData = async () => {
@@ -749,8 +788,12 @@ const formattedCreatedAt = Date.now
         acc[item.field].push(item.value);
         return acc;
       }, {});
+      // Add states to the dataList
+      groupedData['state'] = indianStatesAndUT;
       setDataList(groupedData);
     } catch (error) {
+      // Fallback: still set states even if API fails
+      setDataList({ state: indianStatesAndUT });
     }
   };
 
@@ -895,7 +938,7 @@ const handlePhotoUpload = async (e) => {
               canvas.toBlob(async (blob) => {
                 // Compress the watermarked image to 200KB with progress tracking
                 setCompressionStatus("Compressing image...");
-                const compressedBlob = await compressImageToSize(blob, 30, (progress) => {
+                const compressedBlob = await compressImageToSize(blob, 200, (progress) => {
                   const totalProgress = Math.min(45 + (progress / 2), 99);
                   setPhotoProgress(totalProgress);
                   
@@ -1152,6 +1195,7 @@ const dropdownFieldOrder = [
   "western",
    "carParking",
   "YourProperty",
+  "state",
    "city",
   "district",
   "area",
@@ -1317,6 +1361,7 @@ const convertToIndianRupees = (num) => {
     "Velrampet": "605004",
     "Villianur": "605110",
     "White Town": "605001"
+    
   };
 
   const handleAreaSelect = (selectedArea) => {
@@ -1527,11 +1572,46 @@ const handleSubmit = async (e) => {
     return;
   }
 
+  // Determine status based on validation
+  const requiredFieldsForAddProps = [
+    { name: 'propertyMode', label: 'Property Mode' },
+    { name: 'propertyType', label: 'Property Type' },
+    { name: 'price', label: 'Price' },
+    { name: 'totalArea', label: 'Total Area' },
+    { name: 'areaUnit', label: 'Area Unit' },
+    { name: 'postedBy', label: 'Posted By' },
+    { name: 'salesType', label: 'Sales Type' },
+    { name: 'state', label: 'State' },
+    { name: 'city', label: 'City' },
+    { name: 'area', label: 'Area' },
+    { name: 'pinCode', label: 'Pin Code' },
+  ];
+
+  const validationErrors = [];
+  requiredFieldsForAddProps.forEach(field => {
+    if (!finalFormData[field.name] || finalFormData[field.name].toString().trim() === '') {
+      validationErrors.push(field.label);
+    }
+  });
+
+  // Show validation popup if there are missing fields
+  if (validationErrors.length > 0) {
+    setMissingFields(validationErrors);
+    setShowPopup(true);
+    return;
+  }
+
+  const status = validationErrors.length === 0 ? 'complete' : 'incomplete';
+
   const formDataToSend = new FormData();
   formDataToSend.append("ppcId", ppcId);
   Object.keys(finalFormData).forEach((key) => {
     formDataToSend.append(key, finalFormData[key]);
   });
+
+  // Append status
+  formDataToSend.append('status', status);
+
   photos.forEach((photo) => {
     formDataToSend.append("photos", photo);
   });
@@ -1566,12 +1646,23 @@ const handleSubmit = async (e) => {
 
 const confirmStepSubmit = () => {
   setShowConfirmation(false);
-  setStep("submitted");  
+  // Navigate to pricing plans with phoneNumber and ppcId
+  navigate("/pricing-plans", {
+    state: {
+      phoneNumber: phoneNumber,
+      ppcId: ppcId,
+    },
+  });
 };
 
 const cancelStepSubmit = () => {
   setShowConfirmation(false);
-  navigate("/mobileviews");  
+  // Navigate to MyProperty after canceling payment
+  navigate("/myproperty", {
+    state: {
+      phoneNumber: phoneNumber,
+    },
+  });
 };
 
 
@@ -1678,7 +1769,7 @@ const fieldLabels = {
    carParking: "Car Parking",
   rentalPropertyAddress: "Property Address",
   country: "Country",
-  state: "State",
+  state: "State/Union Territory",
   city: "City",
   district: "District",
   area: "Area",
@@ -2050,7 +2141,7 @@ const fields = [
    { name: "carParking", type: "select" },
   { name: "rentalPropertyAddress", type: "input" },
   { name: "country", type: "input" },
-  { name: "state", type: "input" },
+  { name: "state", type: "select" },
   { name: "city", type: "input" },
   { name: "district", type: "input" },
   { name: "area", type: "input" },
@@ -2338,7 +2429,7 @@ const handleEdit = () => {
 ) : videoError ? (
   <span style={{ color: "red", fontSize:"11px" }}>{videoError}</span>   
 ) : (
-  "Upload Property Videos"
+  "Upload Property Videosss"
 )}
     </span>
   </label>
@@ -3662,20 +3753,50 @@ const handleEdit = () => {
   
  
 <div className="form-group">
-  <label>State:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
-  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff" }}>
-    <MdLocationCity className="input-icon" style={{color: '#2F747F', marginLeft:"10px"}} />
-    <input
-      type="text"
-      name="state"
-      value={formData.state}
-      onChange={handleFieldChange}
-      className="form-input m-0"
-      placeholder="State"
-      required
-      style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
-    />
-  </div>
+  <label style={{width:'100%'}}>
+    <label>State:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <div style={{ flex: "1" }}>
+        <select
+          name="state"
+          value={formData.state || ""}
+          onChange={handleFieldChange}
+          className="form-control"
+          style={{ display: "none" }} 
+        >
+          <option value="">Select State</option>
+          {indianStatesAndUT?.map((option, index) => (
+            <option key={index} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+
+        <button
+          className="m-0"
+          type="button"
+          onClick={() => toggleDropdown("state")}
+          style={{
+            cursor: "pointer",
+            border: "1px solid #2F747F",
+            padding: "10px",
+            background: "#fff",
+            borderRadius: "5px",
+            width: "100%",
+            textAlign: "left",
+            color: "#2F747F",
+          }}
+        >
+          <span style={{ marginRight: "10px" }}>
+            {fieldIcons.state || <MdLocationCity />}
+          </span>
+          {formData.state || "Select State/Union Territory"}
+        </button>
+
+        {renderDropdown("state")}
+      </div>
+    </div>
+  </label>
 </div>
  
 <div className="form-group">

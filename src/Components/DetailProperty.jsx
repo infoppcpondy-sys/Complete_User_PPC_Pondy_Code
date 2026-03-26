@@ -1715,7 +1715,7 @@ paddingLeft:"10px"
   </p>
       <p className="mt-1 mb-2" style={{paddingLeft:"10px", paddingRight:"10px", color:"#8B99A9"}}>{priceInWords}</p>
 
-        <h4 className="fw-bold mt-0" style={{fontSize:"15px",paddingLeft:"10px"}}>Make an offer</h4>
+        <h4 className="fw-bold mt-0" style={{fontSize:"15px",paddingLeft:"10px"}}>Makee an offer</h4>
         <form
   onSubmit={(e) => {
     e.preventDefault();
@@ -1837,7 +1837,7 @@ return (
 })}
 
 
-       <h5 className="pt-3 fw-bold">Contact Info</h5>
+       <h5 className="pt-3 fw-bold">Contactt Info</h5>
    
 
 <div 

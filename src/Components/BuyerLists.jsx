@@ -20,6 +20,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 
 const BuyerLists = () => {
+  const navigate = useNavigate();
+  const scrollContainerRef = useRef(null);
+  const iconContainerRef = useRef(null);
+  const location = useLocation();
+  const storedPhoneNumber = location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
+  const [phoneNumber, setPhoneNumber] = useState(storedPhoneNumber);
+  
   const [assistanceData, setAssistanceData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -49,12 +56,6 @@ const BuyerLists = () => {
     const hoverStyle = {
       backgroundColor: "#017a6e",
     };
-  const navigate = useNavigate();
-  const scrollContainerRef = useRef(null);
-  const iconContainerRef = useRef(null);
-  const location = useLocation();
-  const storedPhoneNumber = location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
-  const [phoneNumber] = useState(storedPhoneNumber);
 
   const handleConfirmCall = (type, phone, ba_id) => {
     setSelectedType(type);
@@ -62,6 +63,13 @@ const BuyerLists = () => {
     setSelectedPpcId(ba_id);
     setShowPopup(true);
   };
+
+  // Ensure phoneNumber is updated if storedPhoneNumber changes
+  useEffect(() => {
+    if (storedPhoneNumber && storedPhoneNumber !== phoneNumber) {
+      setPhoneNumber(storedPhoneNumber);
+    }
+  }, [storedPhoneNumber, phoneNumber, setPhoneNumber]);
 
 
 
@@ -250,7 +258,13 @@ const formatPrice = (price) => {
           ...baseStyle,
           ...(hovered ? hoverStyle : {}),
         }}
-         onClick={() => navigate(`/buyer-assistance/${phoneNumber}`)}
+         onClick={() => {
+           if (phoneNumber) {
+             navigate(`/buyer-assistance/${phoneNumber}`);
+           } else {
+             setMessage("Phone number not found. Please log in again.");
+           }
+         }}
         
         >Add Buyer Assistant</button>
         <button 

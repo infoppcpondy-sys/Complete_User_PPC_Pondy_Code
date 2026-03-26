@@ -445,7 +445,7 @@ const linkStyle = {
                           color: "#fff",
                           textAlign: "center"
                         }}>
-                          {user.displayStatus || "N/A"}
+                          {user.status === "complete" && user.payustatususer === "paid" ? "Approved" : user.status === "complete" ? "Preapproved" : "Pending"}
                         </div>
                       </div>
                     </div>
@@ -471,8 +471,8 @@ const linkStyle = {
                        .filter((v) => v !== null && v !== undefined && v !== "");
                  
                      if (locs.length === 0) {
-                       // All null/empty — show two N/A
-                       return <>N/A, N/A</>;
+                       // All null/empty — show nothing
+                       return <></>;
                      }
                  
                      // Show first 3 valid values, capitalized, separated by commas
@@ -545,8 +545,29 @@ const linkStyle = {
                                  <span style={{ color:'#2F747F', marginLeft:"5px",fontSize:'11px',}}> 
                                  {user.negotiation === 'Yes' ? 'Negotiable' : 'Non-Negotiable'}                </span> 
                                    </h6>
-                                </div>          
-                                <div className="me-3 mt-2" style={{color:"orangered"}}> {user.paymentDisplayStatus || "N/A"}</div>
+                                </div>
+                                <div className="col-12 d-flex align-items-center justify-content-between mt-2">
+                                  <div style={{
+                                    padding: '4px 10px',
+                                    borderRadius: '12px',
+                                    fontSize: '11px',
+                                    fontWeight: '600',
+                                    backgroundColor: user.status === 'complete' ? '#d4edda' : '#fff3cd',
+                                    color: user.status === 'complete' ? '#155724' : '#856404'
+                                  }}>
+                                    {user.status === 'complete' ? '✓ Complete' : '⚠ Incomplete'}
+                                  </div>
+                                  <div style={{
+                                    padding: '4px 10px',
+                                    borderRadius: '12px',
+                                    fontSize: '11px',
+                                    fontWeight: '600',
+                                    backgroundColor: user.payustatususer === 'paid' ? '#d4edda' : '#f8d7da',
+                                    color: user.payustatususer === 'paid' ? '#155724' : '#721c24'
+                                  }}>
+                                    {user.payustatususer === 'paid' ? '✓ Paid' : 'Unpaid'}
+                                  </div>
+                                </div>
 </div></div>
 
                       <div className="mt-2 d-flex justify-content-around">
@@ -601,7 +622,7 @@ const linkStyle = {
           >Edit</button>
                
 
-                       {user.payustatususer !== "paid" && (
+                       {user.status === "complete" && user.payustatususer !== "paid" && (
   <button
         className="btn btn-sm"
        style={{
@@ -622,14 +643,6 @@ const linkStyle = {
           }}
     onClick={(e) => {
               e.stopPropagation(); // prevent card click
-
-      if (user.status === "incomplete") {
-        // Show EditForm instead of navigating
-        setEditData({
-          ppcId: user.ppcId,
-          phoneNumber: user.phoneNumber,
-        });
-      } else {
         // Navigate to add-plan
         navigate("/pricing-plans", {
           state: {
@@ -637,10 +650,25 @@ const linkStyle = {
             ppcId: user.ppcId,
           },
         });
-      }
     }}
   >
     Pay Now
+  </button>
+)}
+
+{user.payustatususer === "paid" && (
+  <button
+        className="btn btn-sm"
+       style={{
+            background: '#28a745',
+            color: '#fff',
+            width: '30%',
+            transition: 'all 0.3s ease',
+            cursor: 'not-allowed'
+          }}
+          disabled
+  >
+    ✓ Paid
   </button>
 )}
 
@@ -732,8 +760,8 @@ onClick={() => handleCardClick(user.ppcId)}
       .filter((v) => v !== null && v !== undefined && v !== "");
 
     if (locs.length === 0) {
-      // All null/empty — show two N/A
-      return <>N/A, N/A</>;
+      // All null/empty — show nothing
+      return <></>;
     }
 
     // Show first 3 valid values, capitalized, separated by commas
@@ -780,7 +808,7 @@ onClick={() => handleCardClick(user.ppcId)}
                                                      year: 'numeric',
                                                      month: 'short',
                                                      day: 'numeric'
-                                                   }) : 'N/A'}
+                                                   }) : ''}
                   </span>
                </div>
                <div className="col-12 d-flex flex-col align-items-center mt-1 mb-1 ps-1">
@@ -796,6 +824,18 @@ onClick={() => handleCardClick(user.ppcId)}
                 <span style={{ color:'#2F747F', marginLeft:"5px",fontSize:'11px',}}> 
                 {user.negotiation === 'Yes' ? 'Negotiable' : 'Non-Negotiable'}                </span> 
                   </h6>
+               </div>
+               <div className="col-12 d-flex align-items-center justify-content-between mt-2 ps-1">
+                 <div style={{
+                   padding: '4px 10px',
+                   borderRadius: '12px',
+                   fontSize: '11px',
+                   fontWeight: '600',
+                   backgroundColor: user.status === 'complete' ? '#d4edda' : '#fff3cd',
+                   color: user.status === 'complete' ? '#155724' : '#856404'
+                 }}>
+                   {user.status === 'complete' ? '✓ Complete' : '⚠ Incomplete'}
+                 </div>
                </div>
                                          <div className="d-flex justify-content-center mt-2">
 

@@ -27,6 +27,9 @@ import NoData from "../../Assets/OOOPS-No-Data-Found.png";
 
 const BuyerAssisBuyer = () => {
   const [assistanceData, setAssistanceData] = useState([]);
+  const [removedData, setRemovedData] = useState([]);
+  const [expiredData, setExpiredData] = useState([]);
+  const [activeTab, setActiveTab] = useState("my-tenant");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState("");
@@ -35,8 +38,9 @@ const BuyerAssisBuyer = () => {
   const [selectedPpcId, setSelectedPpcId] = useState("");
   const [interestData, setInterestData] = useState([]);
   const [selectedType, setSelectedType] = useState(null);
-  const [matchedProperties, setMatchedProperties] = useState([]);
-   const [noMatchMessage, setNoMatchMessage] = useState("");
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmData, setConfirmData] = useState(null);
 
   const navigate = useNavigate();
   const scrollContainerRef = useRef(null);
@@ -80,13 +84,57 @@ const handlePayNow = (ba_id, phoneNumber) => {
   });
 };
 
+const handleRemove = async (ba_id) => {
+  try {
+    // Find the item and move to removed
+    const itemToRemove = assistanceData.find(item => item.ba_id === ba_id);
+    if (itemToRemove) {
+      setAssistanceData(assistanceData.filter(item => item.ba_id !== ba_id));
+      setRemovedData([...removedData, itemToRemove]);
+      setMessage("Buyer assistance removed successfully!");
+    }
+  } catch (error) {
+    setMessage("Failed to remove buyer assistance.");
+  }
+};
 
-  const handleConfirmCall = (type, phone, ba_id) => {
-    setSelectedType(type);
-    setSelectedPhone(phone);
-    setSelectedPpcId(ba_id);
-    setShowPopup(true);
-  };
+const handleUndoRemove = async (ba_id) => {
+  try {
+    // Find the item and move back to assistance data
+    const itemToRestore = removedData.find(item => item.ba_id === ba_id);
+    if (itemToRestore) {
+      setRemovedData(removedData.filter(item => item.ba_id !== ba_id));
+      setAssistanceData([itemToRestore, ...assistanceData]);
+      setMessage("Buyer assistance restored successfully!");
+    }
+  } catch (error) {
+    setMessage("Failed to restore buyer assistance.");
+  }
+};
+
+const openConfirmation = (action, data) => {
+  setConfirmAction(action);
+  setConfirmData(data);
+  setShowConfirmation(true);
+};
+
+const handleConfirmationResult = (confirmed) => {
+  setShowConfirmation(false);
+  
+  if (confirmed) {
+    if (confirmAction === "remove") {
+      handleRemove(confirmData);
+    } else if (confirmAction === "payNow") {
+      handlePayNow(confirmData.ba_id, confirmData.phoneNumber);
+    } else if (confirmAction === "undo") {
+      handleUndoRemove(confirmData);
+    }
+  }
+  
+  setConfirmAction(null);
+  setConfirmData(null);
+};
+
   useEffect(() => {
     const recordDashboardView = async () => {
       try {
@@ -105,21 +153,6 @@ const handlePayNow = (ba_id, phoneNumber) => {
   }, [phoneNumber]);
 
  
-
-  const handleMatchClick = () => { 
-  if (matchedProperties.length > 0) {
-    const matchData = {
-      type: "match",
-      phoneNumber: matchedProperties[0].phoneNumber,
-      ppcId: matchedProperties[0].ppcId,
-    };
-    
-    console.log("Matched data:", matchData);
-
-  } else {
-    setNoMatchMessage("There is no matched properties");
-  }
-};
 
      const handleViewMore = (phoneNumber, ppcId) => {
       navigate(`/detail/${ppcId}`, { state: {phoneNumber } });
@@ -311,6 +344,85 @@ const formatPrice = (price) => {
             
                <h3 className="m-0 ms-3" style={{fontSize:"15px", fontWeight:"bold"}}>MY BUYER ASSISTANCE</h3> </div>
 
+      <div className="d-flex w-100 p-2" style={{ maxWidth: "500px", background: "#E8E8E8", borderRadius: "8px", marginTop: "10px", gap: "8px" }}>
+        <button
+          onClick={() => setActiveTab("my-tenant")}
+          className="btn px-2 py-2 flex-grow-1"
+          style={{
+            background: activeTab === "my-tenant" ? "#3D3D5C" : "#D3D3D3",
+            color: activeTab === "my-tenant" ? "white" : "black",
+            fontSize: "12px",
+            fontWeight: activeTab === "my-tenant" ? "bold" : "normal",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+            flex: 1
+          }}
+        >
+          My Tenant ({assistanceData.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("removed")}
+          className="btn px-2 py-2 flex-grow-1"
+          style={{
+            background: activeTab === "removed" ? "#3D3D5C" : "#D3D3D3",
+            color: activeTab === "removed" ? "white" : "black",
+            fontSize: "12px",
+            fontWeight: activeTab === "removed" ? "bold" : "normal",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+            flex: 1
+          }}
+        >
+          Removed ({removedData.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("expired")}
+          className="btn px-2 py-2 flex-grow-1"
+          style={{
+            background: activeTab === "expired" ? "#3D3D5C" : "#D3D3D3",
+            color: activeTab === "expired" ? "white" : "black",
+            fontSize: "12px",
+            fontWeight: activeTab === "expired" ? "bold" : "normal",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+            flex: 1
+          }}
+        >
+          Expired ({expiredData.length})
+        </button>
+        <button
+          onClick={() => navigate(`/buyer-assistance/${phoneNumber}`)}
+          className="btn px-2 py-2 flex-grow-1"
+          style={{
+            background: "#28a745",
+            color: "white",
+            fontSize: "12px",
+            fontWeight: "bold",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+            flex: 1
+          }}
+          onMouseOver={(e) => {
+            e.target.style.background = "#218838";
+            e.target.style.transform = "scale(1.05)";
+          }}
+          onMouseOut={(e) => {
+            e.target.style.background = "#28a745";
+            e.target.style.transform = "scale(1)";
+          }}
+        >
+          + Add Tenant
+        </button>
+      </div>
+
       {message && <div className="alert text-success fw-bold">{message}</div>}
 
 
@@ -326,8 +438,10 @@ const formatPrice = (price) => {
       }}>
         <span className="spinner-border text-primary" role="status" />
         <p className="mt-2">Loading properties...</p>
-      </div>      ) : assistanceData.length > 0 ? (
-        assistanceData.map((card) => (
+      </div>      ) : (() => {
+        const currentData = activeTab === "my-tenant" ? assistanceData : activeTab === "removed" ? removedData : expiredData;
+        return currentData.length > 0 ? (
+        currentData.map((card) => (
           <div
             key={card._id}
             className="card p-1 mt-1 mb-3"
@@ -444,7 +558,8 @@ const formatPrice = (price) => {
                 <div className="d-flex">
           
 
-<button
+{activeTab === "my-tenant" && (
+  <button
                   className="btn text-white px-3 py-1 mx-1"
                   style={{ background: "#3660FF", fontSize: "13px" }}
                   onMouseOver={(e) => {
@@ -462,68 +577,55 @@ const formatPrice = (price) => {
                   >
                   View
                 </button>
+)}
+
+{activeTab === "my-tenant" && card.showPayNowButton && card.ba_id && card.phoneNumber && (
   <button
-        onClick={handleMatchClick}
-        className="btn text-white px-3 py-1 mx-1"
-        style={{ background: "#2F747F", fontSize: "13px" }}
-      >
-        Match Prop
-      </button>
-        {noMatchMessage && (
-        <div
-          style={{
-             position: 'fixed',
-              top: '15%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-            backgroundColor: "#fff0f0",
-            color: "red",
-            border: "1px solid #ffcccc",
-            borderRadius: "4px",
-            padding: "8px 12px",
-            fontSize: "14px",
-            boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.2)",
-            zIndex: 999,
-            marginTop: "6px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            width: "max-content",
-          }}
-        >
-          <span>{noMatchMessage}</span>
-          <button
-            onClick={() => setNoMatchMessage(null)}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "red",
-              cursor: "pointer",
-              fontWeight: "bold",
-              fontSize: "16px",
-              lineHeight: 1,
-            }}
-            aria-label="Close"
-          >
-            
-          </button>
-      
-        </div>
-      )}
-
-
-  
-
-{card.showPayNowButton && card.ba_id && card.phoneNumber && (
-  <button
-    className="btn btn-danger text-white px-3 py-1 mx-1"
+    className="btn btn-success text-white px-3 py-1 mx-1"
     style={{ fontSize: "13px" }}
-    onClick={() => handlePayNow(card.ba_id, card.phoneNumber)}
+    onClick={() => openConfirmation("payNow", { ba_id: card.ba_id, phoneNumber: card.phoneNumber })}
   >
     Pay Now
   </button>
 )}
 
+{activeTab === "my-tenant" && (
+  <button
+    className="btn text-white px-3 py-1 mx-1"
+    style={{ background: "#FF6B6B", fontSize: "13px" }}
+    onMouseOver={(e) => {
+      e.target.style.background = "#E63946";
+      e.target.style.fontWeight = 500;
+      e.target.style.transition = "background 0.3s ease";
+    }}
+    onMouseOut={(e) => {
+      e.target.style.background = "#FF6B6B";
+      e.target.style.fontWeight = 400;
+    }}
+    onClick={() => openConfirmation("remove", card.ba_id)}
+  >
+    Remove
+  </button>
+)}
+
+{activeTab === "removed" && (
+  <button
+    className="btn text-white px-3 py-1 mx-1"
+    style={{ background: "#28a745", fontSize: "13px" }}
+    onMouseOver={(e) => {
+      e.target.style.background = "#218838";
+      e.target.style.fontWeight = 500;
+      e.target.style.transition = "background 0.3s ease";
+    }}
+    onMouseOut={(e) => {
+      e.target.style.background = "#28a745";
+      e.target.style.fontWeight = 400;
+    }}
+    onClick={() => openConfirmation("undo", card.ba_id)}
+  >
+    Undo
+  </button>
+)}
 
                 </div>
               </div>
@@ -540,9 +642,10 @@ const formatPrice = (price) => {
 
     }}>
 <img src={NoData} alt="" width={100}/>      
-<p>No buyer assistance found.</p>
+<p>No {activeTab === "my-tenant" ? "buyer assistance" : activeTab === "removed" ? "removed items" : "expired items"} found.</p>
 </div>
-      )}
+      );
+      })()}
 
       {showPopup && (
         <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-50">
@@ -551,6 +654,32 @@ const formatPrice = (price) => {
             <div className="d-flex justify-content-between">
               <button className="btn btn-success" onClick={() => handlePopupResponse(true)}>Yes</button>
               <button className="btn btn-danger" onClick={() => handlePopupResponse(false)}>No</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showConfirmation && (
+        <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-50">
+          <div className="bg-white p-4 rounded" style={{ minWidth: "300px" }}>
+            <h6 className="mb-3">
+              {confirmAction === "remove" && "Are you sure you want to remove this buyer assistance?"}
+              {confirmAction === "payNow" && "Do you want to proceed with payment?"}
+              {confirmAction === "undo" && "Are you sure you want to restore this buyer assistance?"}
+            </h6>
+            <div className="d-flex justify-content-end gap-2">
+              <button 
+                className="btn btn-secondary" 
+                onClick={() => handleConfirmationResult(false)}
+              >
+                No
+              </button>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => handleConfirmationResult(true)}
+              >
+                Yes
+              </button>
             </div>
           </div>
         </div>

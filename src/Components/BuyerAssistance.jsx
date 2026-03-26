@@ -25,12 +25,18 @@ import { FcSearch } from "react-icons/fc";
 import { toWords } from 'number-to-words';
 
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 
 
 
 const BuyerAssistance = ({  existingData }) => {
-  const {phoneNumber} = useParams();
+  const {phoneNumber: paramPhoneNumber} = useParams();
+  const location = useLocation();
+  const [phoneNumber, setPhoneNumber] = useState(() => {
+    // Get phoneNumber from state first, then params, then fallback to localStorage
+    return location.state?.phoneNumber || paramPhoneNumber || localStorage.getItem('phoneNumber') || '';
+  });
+  
   const [hovered, setHovered] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [hoveredAreaIndex, setHoveredAreaIndex] = useState(null);
@@ -38,6 +44,9 @@ const BuyerAssistance = ({  existingData }) => {
   
       const [citySuggestions, setCitySuggestions] = useState([]);
   const [areaSuggestions, setAreaSuggestions] = useState([]);
+  const [showAreaSuggestions, setShowAreaSuggestions] = useState(false);
+  const [pincodeSuggestions, setPincodeSuggestions] = useState([]);
+  const [showPincodeSuggestions, setShowPincodeSuggestions] = useState(false);
   const cityTimeoutRef = useRef(null);
   const areaTimeoutRef = useRef(null);
   
@@ -77,6 +86,7 @@ const suggestionItemHoverStyle = {
   backgroundColor: "#f0f0f0",
 };
   const [formData, setFormData] = useState({
+    baName: "",
     phoneNumber: phoneNumber || "",
     altPhoneNumber: "",
     city: "",
@@ -86,7 +96,7 @@ const suggestionItemHoverStyle = {
     maxPrice: "",
     totalArea:"",
     areaUnit: "",
-    bedrooms: "",
+    BHK: "",
     propertyMode: "",
     propertyType: "",
     propertyAge: "",
@@ -96,8 +106,8 @@ const suggestionItemHoverStyle = {
     state: "",
     paymentType: "",
     description: "",
-    baName:"",
-    alternatePhone:""
+    alternatePhone:"",
+    pinCode: ""
   });
   
   const [paymentTypes, setPaymentTypes] = useState([]);
@@ -139,7 +149,9 @@ const suggestionItemHoverStyle = {
   const [dataList, setDataList] = useState({});
   const [dropdownState, setDropdownState] = useState({ activeDropdown: null, filterText: "" });
   const fieldIcons = {
+     name: <FaUserAlt color="#2F747F" />,
      phoneNumber: <FaPhone color="#2F747F" />,
+    altPhoneNumber: <FaPhone color="#2F747F" />,
     alternatePhone: <FaPhone color="#2F747F" />,
     email: <FaEnvelope color="#2F747F" />,
     propertyType: <MdSchedule color="#2F747F" />,
@@ -173,7 +185,7 @@ const suggestionItemHoverStyle = {
     totalArea: <GiResize color="#2F747F" />,
     areaUnit: <FaChartArea color="#2F747F" />,
   
-     bedrooms: <FaBed color="#2F747F" />,
+     BHK: <FaBed color="#2F747F" />,
     kitchen: <GiKitchenScale color="#2F747F" />,
     kitchenType: <GiKitchenScale color="#2F747F" />,
     balconies: <MdOutlineMeetingRoom color="#2F747F" />,
@@ -190,6 +202,9 @@ const suggestionItemHoverStyle = {
     carParking: <FaCar color="#2F747F" />,
   };
   const fieldLabels = {
+  name: "Name",
+  minPrice: "Min Price",
+  maxPrice: "Max Price",
   propertyMode: "Property Mode",
   propertyType: "Property Type",
   price: "Price",
@@ -200,7 +215,7 @@ const suggestionItemHoverStyle = {
   breadth: "Breadth",
   totalArea: "Total Area",
   ownership: "Ownership",
-  bedrooms: "Bedrooms",
+  BHK: "BHK",
   kitchen: "Kitchen",
   kitchenType: "Kitchen Type",
   balconies: "Balconies",
@@ -231,6 +246,7 @@ const suggestionItemHoverStyle = {
   email: "Email",
   phoneNumber: "Phone Number",
   phoneNumberCountryCode: "Phone Country Code",
+  altPhoneNumber: "Alternate Phone",
   alternatePhone: "Alternate Phone",
   alternatePhoneCountryCode: "Alternate Phone Country Code",
       paymentType: "payment Type",
@@ -260,7 +276,13 @@ const formatPrice = (price) => {
 };
 
 const renderDropdown = (field) => {
-  const options = dataList[field] || [];
+  const hardcodedPropertyTypes = [
+    "House", "Apartment", "Villa", "Farm House", "Plot", "Land", 
+    "Hotel", "Resorts", "Commercial Building", "Guest House", 
+    "Godown", "Industrial Building", "Shed", "Agricultural Land", "Others"
+  ];
+  
+  const options = field === "propertyType" ? hardcodedPropertyTypes : (dataList[field] || []);
   const filteredOptions = options.filter((option) =>
     option.toLowerCase().includes(dropdownState.filterText.toLowerCase())
   );
@@ -473,15 +495,93 @@ const renderDropdown = (field) => {
     </div>
   );
 };
-  const nonDropdownFields = ["alternatePhone", "totalArea", "baName", "city", "area", "description",];
+
+const areaPincodeMap = {
+    "Abishegapakkam": "605007",
+    "Ariyankuppam": "605007",
+    "Arumbarthapuram" : "605110",
+    "Bahour": "605101",
+    "Bommaiyarpalayam": "605106",
+    "Cathedral": "605001",
+    "Chinna Kalapet": "605014",
+    "Chinna Veerampatinam": "605007",
+    "Dharmapuri": "605003",
+    "Dupleix Nagar": "605001",
+    "Embalam": "605106",
+    "Heritage Town": "605001",
+    "Iyyanar Koil": "605013",
+    "Jipmer Campus": "605006",
+    "Kadirkamam": "605009",
+    "Kalapet": "605014",
+    "Kanniakoil": "605010",
+    "Karayamputhur": "605106",
+    "Karuvadikuppam": "605008",
+    "Katterikuppam": "605009",
+    "Kirumampakkam": "605502",
+    "Koodapakkam": "605502",
+    "Korkadu": "605501",
+    "Kottakuppam": "605104",
+    "Kottakuppam Puduthurai": "605007",
+    "Kunichempet": "605006",
+    "Kuruvinatham": "605007",
+    "Kurusukuppam": "605012",
+    "Lawspet": "605008",
+    "Madukarai": "605107",
+    "Madagadipet": "605107",
+    "Manalipet": "605010",
+    "Manapattu": "605105",
+    "Mangalam": "605004",
+    "Mannadipet": "605501",
+    "Mettupalayam": "605009",
+    "MG Road": "605001",
+    "Mission Street": "605001",
+    "Moolakulam": "605010",
+    "Mudaliarpet": "605004",
+    "Murungapakkam": "605004",
+    "Nallambal": "605006",
+    "Natesan Nagar": "605005",
+    "Nellithope": "605005",
+    "Olandai Keerapalayam": "605010",
+    "Orleanpet": "605001",
+    "Osudu": "605110",
+    "Ousteri": "605009",
+    "Pillaiyarkuppam (Ariyankuppam)": "605007",
+    "Pillaiyarkuppam (Bahour)": "605101",
+    "Pondicherry University": "605014",
+    "Pudhu Nagar": "605010",
+    "Rainbow Nagar": "605011",
+    "Reddiarpalayam": "605010",
+    "Sanjay Gandhi Nagar": "605005",
+    "Saram": "605013",
+    "Seedhankuppam": "605005",
+    "Seliamedu": "605106",
+    "Sita Nagar": "605013",
+    "Solai Nagar": "605010",
+    "Sri Aurobindo Ashram": "605002",
+    "Subbaiah Salai": "605001",
+    "Sultanpet": "605003",
+    "Thavalakuppam": "605009",
+    "Thengaithittu": "605004",
+    "Thondamanatham": "605502",
+    "Thirubuvanai": "605107",
+    "Thirukanchi": "605009",
+    "Thiruthani": "605006",
+    "Vaithikuppam": "605012",
+    "Vadhanur": "605111",
+    "Veerampattinam": "605007",
+    "Velrampet": "605004",
+    "Villianur": "605110",
+    "White Town": "605001"
+  };
+
+  const nonDropdownFields = ["phoneNumber", "altPhoneNumber", "totalArea", "baName", "city", "area", "description", "pinCode"];
 
 const dropdownFieldOrder = [
     "minPrice",
   "maxPrice",
-   "altPhoneNumber",
   "propertyMode",
   "propertyType",
-  "bedrooms",
+  "BHK",
   "facing",
   "propertyApproved",
   "propertyAge",
@@ -522,6 +622,7 @@ const fetchAreaSuggestions = (input) => {
   const [message, setMessage] = useState("");
 const [showPopup, setShowPopup] = useState(false);
 const [showConfirmPopup, setShowConfirmPopup] = useState(false);
+const [validationErrors, setValidationErrors] = useState([]);
 
  
 const handleSubmit = (e) => {
@@ -529,18 +630,37 @@ const handleSubmit = (e) => {
 
   const errors = [];
 
+  if (!formData.baName) errors.push("Name is required");
+  if (!formData.phoneNumber) errors.push("Phone Number is required");
   if (!formData.state) errors.push("State is required");
   if (!formData.propertyType) errors.push("Property Type is required");
   if (!formData.propertyMode) errors.push("Property Mode is required");
   if (!formData.minPrice) errors.push("Min Price is required");
   if (!formData.maxPrice) errors.push("Max Price is required");
+  if (!formData.area) errors.push("Area is required");
+  if (!formData.pinCode) errors.push("Pin Code is required");
 
   if (errors.length > 0) {
-    alert(errors.join("\n"));
+    setValidationErrors(errors);
+    setShowPopup(true);
     return;
   }
 
   setShowConfirmPopup(true);  
+};
+
+// Function to auto-fill missing fields with N/A
+const autoFillWithNA = (data) => {
+  const requiredFields = ['baName', 'phoneNumber', 'state', 'propertyType', 'propertyMode', 'minPrice', 'maxPrice', 'area', 'pinCode'];
+  const filledData = { ...data };
+  
+  requiredFields.forEach(field => {
+    if (!filledData[field]) {
+      filledData[field] = 'N/A';
+    }
+  });
+  
+  return filledData;
 };
 
 
@@ -562,47 +682,51 @@ useEffect(() => {
   }, [phoneNumber]);
  const handleConfirmSubmit = async () => {
   setShowConfirmPopup(false); 
+  setValidationErrors([]);
 
   try {
+    // Auto-fill missing fields with "N/A" for creating assistance from filters
+    const dataToSubmit = autoFillWithNA(formData);
+
     let response;
 
-    if (formData._id) {
+    if (dataToSubmit._id) {
        response = await axios.put(
-        `${process.env.REACT_APP_API_URL}/update-buyerAssistance/${formData._id}`,
-        formData
+        `${process.env.REACT_APP_API_URL}/update-buyerAssistance/${dataToSubmit._id}`,
+        dataToSubmit
       );
       setMessage("Buyer Assistance request updated successfully!");
     } else {
        response = await axios.post(
         `${process.env.REACT_APP_API_URL}/add-buyerAssistance`,
-        formData
+        dataToSubmit
       );
       setFormData(response.data.data);  
       setMessage("Buyer Assistance request added successfully!");
     }
 
-    setShowPopup(true);
+    const baId = response?.data?.data?.ba_id || dataToSubmit.ba_id;
+    const phone = response?.data?.data?.phoneNumber || dataToSubmit.phoneNumber || phoneNumber;
 
-    setTimeout(() => {
-      setShowPopup(false);
-      setMessage("");
-
-       const baId = response?.data?.data?.ba_id || formData.ba_id;
-      const phone = response?.data?.data?.phoneNumber || formData.phoneNumber || phoneNumber;
-
-      if (baId && phone) {
+    if (baId && phone) {
+      setTimeout(() => {
         navigate("/buyer-plan", {
           state: {
             baId,       
             phoneNumber: phone,  
           },
         });
-      } else {
-        setMessage({ text: "Missing buyer assistance ID or phone number", type: "error" });
-      }
-    }, 3000);
+      }, 500);
+    } else {
+      setMessage({ text: "Missing buyer assistance ID or phone number", type: "error" });
+      setShowPopup(true);
+      setTimeout(() => {
+        setShowPopup(false);
+        setMessage("");
+      }, 3000);
+    }
   } catch (error) {
-    setMessage({ text: "Please fill all required fields correctly.", type: "error" });
+    setMessage({ text: "Error creating assistance. Please try again.", type: "error" });
     setShowPopup(true);
     setTimeout(() => {
       setShowPopup(false);
@@ -616,7 +740,23 @@ const navigate = useNavigate();
 
   useEffect(() => {
     fetchDropdownData();
-    if (existingData) {
+    
+    // Auto-fill form with filter data from AllProperty component
+    if (location.state?.filterData) {
+      const filterData = location.state.filterData;
+      setFormData(prevState => ({
+        ...prevState,
+        propertyMode: filterData.propertyMode || '',
+        propertyType: filterData.propertyType || '',
+        minPrice: filterData.minPrice ? filterData.minPrice.toString() : '',
+        maxPrice: filterData.maxPrice ? filterData.maxPrice.toString() : '',
+        BHK: filterData.BHK || '',
+        floorNo: filterData.floorNo || '',
+        area: filterData.area || '',
+      }));
+    } 
+    // Or use existingData if provided
+    else if (existingData) {
       setFormData(existingData);
     }
   }, [existingData]);
@@ -654,7 +794,27 @@ const navigate = useNavigate();
   if (name === 'city') {
     fetchCitySuggestions(value);
   } else if (name === 'area') {
-    fetchAreaSuggestions(value);
+    if (value.trim() !== '') {
+      const filtered = Object.keys(areaPincodeMap).filter(area =>
+        area.toLowerCase().includes(value.toLowerCase())
+      );
+      setAreaSuggestions(filtered.slice(0, 10));
+      setShowAreaSuggestions(true);
+    } else {
+      setAreaSuggestions([]);
+      setShowAreaSuggestions(false);
+    }
+  } else if (name === 'pinCode') {
+    if (value.trim() !== '') {
+      const filtered = Object.entries(areaPincodeMap)
+        .filter(([area, pincode]) => pincode.includes(value))
+        .map(([area, pincode]) => area);
+      setPincodeSuggestions(filtered.slice(0, 10));
+      setShowPincodeSuggestions(true);
+    } else {
+      setPincodeSuggestions([]);
+      setShowPincodeSuggestions(false);
+    }
   }
 };
 
@@ -689,7 +849,27 @@ const navigate = useNavigate();
         }
       };
 
-  
+  const handleAreaSelect = (selectedArea) => {
+    const pincode = areaPincodeMap[selectedArea];
+    setFormData((prev) => ({
+      ...prev,
+      area: selectedArea,
+      pinCode: pincode,
+    }));
+    setShowAreaSuggestions(false);
+    setAreaSuggestions([]);
+  };
+
+  const handlePincodeSelect = (selectedArea) => {
+    const pincode = areaPincodeMap[selectedArea];
+    setFormData((prev) => ({
+      ...prev,
+      area: selectedArea,
+      pinCode: pincode,
+    }));
+    setShowPincodeSuggestions(false);
+    setPincodeSuggestions([]);
+  };
 
   return (
      
@@ -784,8 +964,8 @@ const navigate = useNavigate();
         textAlign: 'center',
       }}
     >
-      <h5>Do you want to create this Buyer Assistance request?</h5>
-      <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-around' }}>
+      <h5>Do you want to create assistance?</h5>
+      <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-around', gap: '10px' }}>
         <button
           onClick={handleConfirmSubmit}
           style={{
@@ -795,9 +975,10 @@ const navigate = useNavigate();
             color: '#fff',
             borderRadius: '4px',
             cursor: 'pointer',
+            flex: 1,
           }}
         >
-          Yes
+          Yes, help me
         </button>
         <button
           onClick={() => setShowConfirmPopup(false)}
@@ -808,6 +989,7 @@ const navigate = useNavigate();
             color: '#333',
             borderRadius: '4px',
             cursor: 'pointer',
+            flex: 1,
           }}
         >
           No
@@ -818,16 +1000,86 @@ const navigate = useNavigate();
 )}
 
 
-       <form onSubmit={handleSubmit} className="p-3">
-  
+  <form onSubmit={handleSubmit} className="p-3">
+
+      {showPopup && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            style={{
+              background: '#FFE8E8',
+              padding: '24px',
+              borderRadius: '8px',
+              width: '380px',
+              textAlign: 'start',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h5 style={{ margin: 0, color: '#E74C3C', fontSize: '16px', fontWeight: 'bold' }}>Please complete required fields:</h5>
+              <button
+                onClick={() => setShowPopup(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  color: '#E74C3C',
+                  padding: 0,
+                }}
+              >
+                ×
+              </button>
+            </div>
+            <ul style={{ margin: '12px 0', paddingLeft: '20px' }}>
+              {validationErrors.map((error, index) => (
+                <li key={index} style={{ color: '#E74C3C', fontSize: '14px', marginBottom: '8px' }}>
+                  {error}
+                </li>
+              ))}
+            </ul>
+            <button
+              onClick={() => setShowPopup(false)}
+              style={{
+                width: '100%',
+                padding: '12px',
+                backgroundColor: '#E74C3C',
+                border: 'none',
+                color: '#fff',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                marginTop: '16px',
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     
+    
+  
 
  <div className="row mb-3 justify-content-around">
  
   
 <div className="form-group col-5 p-0 m-0" >
     <label style={{width:'100%'}}>
-    <label>minPrice <span style={{ color: 'red' }}>* </span></label>
+    <label>MinPrice <span style={{ color: 'red' }}>* </span></label>
 
       <div style={{ display: "flex", alignItems: "center" }}>
         <div style={{ flex: "1" }}>
@@ -875,7 +1127,7 @@ const navigate = useNavigate();
   
     <div className="form-group col-5 p-0 m-0" >
         <label style={{width:'100%'}}>
-        <label>maxPrice <span style={{ color: 'red' }}>* </span></label>
+        <label>MaxPrice <span style={{ color: 'red' }}>* </span></label>
     
           <div style={{ display: "flex", alignItems: "center" }}>
             <div style={{ flex: "1" }}>
@@ -922,7 +1174,23 @@ const navigate = useNavigate();
     </div>
 
       <div className="col-12 mb-3">
-        <label  style={{fontWeight:600}}>PhoneNumber</label>
+        <label  style={{fontWeight:600}}>Name <span style={{ color: 'red' }}>* </span></label>
+  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: '1px solid #2F747F', background: "#fff" }}>
+    <FaUserAlt className="input-icon" style={{ color: '#2F747F', marginLeft: "10px" }} />
+    <input
+      type="text"
+      name="baName"
+      value={formData.baName}
+      onChange={handleInputChange}
+      className="form-input m-0"
+      placeholder="Enter Your Name"
+      style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
+      />
+  </div>
+</div>
+
+<div className="col-12 mb-3">
+        <label  style={{fontWeight:600}}>Phone Number <span style={{ color: 'red' }}>* </span></label>
   <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: '1px solid #2F747F', background: "#fff" }}>
     <FaPhoneAlt className="input-icon" style={{ color: '#2F747F', marginLeft: "10px" }} />
     <input
@@ -931,15 +1199,15 @@ const navigate = useNavigate();
       value={formData.phoneNumber}
       onChange={handleInputChange}
       className="form-input m-0"
+      placeholder="Enter Your Phone Number"
       style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
-      readOnly 
       />
   </div>
 </div>
 
 
 <div className="col-12 mb-3">
-  <label  style={{fontWeight:600}}>AlternatePhone</label>
+  <label  style={{fontWeight:600}}>Alternate Phone (Optional)</label>
   <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: '1px solid #2F747F', background: "#fff" }}>
     <FaPhoneAlt className="input-icon" style={{ color: '#2F747F', marginLeft: "10px" }} />
     <input
@@ -948,7 +1216,7 @@ const navigate = useNavigate();
       value={formData.alternatePhone}
       onChange={handleInputChange}
       className="form-input m-0"
-      placeholder="Enter Your alternatePhone"
+      placeholder="Enter Alternate Phone Number"
       style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
       />
   </div>
@@ -1005,33 +1273,41 @@ const navigate = useNavigate();
     </label>
   </div>
 
-  
-
-<div className="form-group">
+  <div className="form-group">
     <label style={{ width: '100%'}}>
-    <label>Bedrooms </label>
+    <label>Property Type <span style={{ color: 'red' }}>* </span></label>
 
-      <div style={{ display: "flex", alignItems: "center" }}>
+      <div style={{ display: "flex", alignItems: "center", width:"100%" }}>
         <div style={{ flex: "1" }}>
           <select
-            name="bedrooms"
-            value={formData.bedrooms || ""}
+            name="propertyType"
+            value={formData.propertyType || ""}
             onChange={handleFieldChange}
             className="form-control"
-            style={{ display: "none" }}  
+            style={{ display: "none" }}
           >
-            <option value="">Select bedrooms</option>
-            {dataList.bedrooms?.map((option, index) => (
-              <option key={index} value={option}>
-                {option}
-              </option>
-            ))}
+            <option value="">Select Property Type</option>
+            <option value="House">House</option>
+            <option value="Apartment">Apartment</option>
+            <option value="Villa">Villa</option>
+            <option value="Farm House">Farm House</option>
+            <option value="Plot">Plot</option>
+            <option value="Land">Land</option>
+            <option value="Hotel">Hotel</option>
+            <option value="Resorts">Resorts</option>
+            <option value="Commercial Building">Commercial Building</option>
+            <option value="Guest House">Guest House</option>
+            <option value="Godown">Godown</option>
+            <option value="Industrial Building">Industrial Building</option>
+            <option value="Shed">Shed</option>
+            <option value="Agricultural Land">Agricultural Land</option>
+            <option value="Others">Others</option>
           </select>
 
           <button
             className="m-0"
             type="button"
-            onClick={() => toggleDropdown("bedrooms")}
+            onClick={() => toggleDropdown("propertyType")}
             style={{
               cursor: "pointer",
               border: "1px solid #2F747F",
@@ -1044,12 +1320,60 @@ const navigate = useNavigate();
             }}
           >
             <span style={{ marginRight: "10px" }}>
-              {fieldIcons.bedrooms || <FaHome />}
+              {fieldIcons.propertyType || <FaHome />}
             </span>
-            {formData.bedrooms || "Select bedrooms"}
+            {formData.propertyType || "Select or Search Property Type"}
           </button>
 
-          {renderDropdown("bedrooms")}
+          {renderDropdown("propertyType")}
+        </div>
+      </div>
+    </label>
+  </div>
+
+<div className="form-group">
+    <label style={{ width: '100%'}}>
+    <label>BHK </label>
+
+      <div style={{ display: "flex", alignItems: "center" }}>
+        <div style={{ flex: "1" }}>
+          <select
+            name="BHK"
+            value={formData.BHK || ""}
+            onChange={handleFieldChange}
+            className="form-control"
+            style={{ display: "none" }}  
+          >
+            <option value="">Select BHK</option>
+            {dataList.BHK?.map((option, index) => (
+              <option key={index} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+
+          <button
+            className="m-0"
+            type="button"
+            onClick={() => toggleDropdown("BHK")}
+            style={{
+              cursor: "pointer",
+              border: "1px solid #2F747F",
+              padding: "10px",
+              background: "#fff",
+              borderRadius: "5px",
+              width: "100%",
+              textAlign: "left",
+              color: "#2F747F",
+            }}
+          >
+            <span style={{ marginRight: "10px" }}>
+              {fieldIcons.BHK || <FaHome />}
+            </span>
+            {formData.BHK || "Select BHK"}
+          </button>
+
+          {renderDropdown("BHK")}
         </div>
       </div>
     </label>
@@ -1322,7 +1646,7 @@ const navigate = useNavigate();
    
   <div className="form-group" >
     <label style={{width:'100%'}}>
-    <label>paymentType</label>
+    <label>PaymentType</label>
 
       <div style={{ display: "flex", alignItems: "center" }}>
         <div style={{ flex: "1" }}>
@@ -1368,21 +1692,7 @@ const navigate = useNavigate();
     </label>
   </div>
 </div>
-<div className="col-12 mb-3">
-  <label  style={{fontWeight:600}}>Owner Name</label>
-  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: '1px solid #2F747F', background: "#fff" }}>
-    <FaUserAlt className="input-icon" style={{ color: '#2F747F', marginLeft: "10px" }} />
-    <input
-      type="text"
-      name="baName"
-      value={formData.baName}
-      onChange={handleInputChange}
-      className="form-input m-0"
-      placeholder="Enter Your Name"
-      style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
-    />
-  </div>
-</div>
+
 
  
   <div className="form-group">
@@ -1473,7 +1783,7 @@ const navigate = useNavigate();
  
 
 <div className="col-12 mb-3" style={{ position: 'relative' }}>
-  <label style={{ fontWeight: 600 }}>Area</label>
+  <label style={{ fontWeight: 600 }}>Area <span style={{ color: 'red' }}>* </span></label>
   <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', border: '1px solid #2F747F', background: "#fff" }}>
     <FaCity style={{ color: '#2F747F', marginLeft: "10px" }} />
     <input  className="m-0"
@@ -1496,10 +1806,41 @@ const navigate = useNavigate();
         }}
         onMouseEnter={() => setHoveredAreaIndex(index)}
         onMouseLeave={() => setHoveredAreaIndex(null)}
-        onClick={() => {
-          setFormData({ ...formData, area });
-          setAreaSuggestions([]);
+        onClick={() => handleAreaSelect(area)}
+      >
+        {area}
+      </li>
+    ))}
+  </ul>
+)}
+
+</div>
+
+<div className="col-12 mb-3" style={{ position: 'relative' }}>
+  <label style={{ fontWeight: 600 }}>Pin Code <span style={{ color: 'red' }}>* </span></label>
+  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', border: '1px solid #2F747F', background: "#fff" }}>
+    <TbMapPinCode style={{ color: '#2F747F', marginLeft: "10px" }} />
+    <input  className="m-0"
+      type="text"
+      name="pinCode"
+      value={formData.pinCode}
+      onChange={handleInputChanges}
+      placeholder="Enter Pin Code"
+      style={{ flex: '1', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
+    />
+  </div>
+ {pincodeSuggestions.length > 0 && (
+  <ul style={suggestionListStyle}>
+    {pincodeSuggestions.map((area, index) => (
+      <li
+        key={index}
+        style={{
+          ...suggestionItemStyle,
+          ...(hoveredAreaIndex === index ? suggestionItemHoverStyle : {}),
         }}
+        onMouseEnter={() => setHoveredAreaIndex(index)}
+        onMouseLeave={() => setHoveredAreaIndex(null)}
+        onClick={() => handlePincodeSelect(area)}
       >
         {area}
       </li>
@@ -1510,13 +1851,14 @@ const navigate = useNavigate();
 </div>
 
 <div className="col-12 mb-3">
-  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', border: '1px solid #2F747F', background: "#fff" }}>
+  <div className="input-card p-0 rounded-1" style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', width: '100%', border: '1px solid #2F747F', background: "#fff", position: 'relative' }}>
      <textarea
       name="description"
       value={formData.description}
       onChange={handleInputChange}
       className="form-input m-0"
       placeholder="Enter Description"
+      maxLength={200}
       style={{
         flex: '1 0 80%',
         padding: '8px',
@@ -1527,6 +1869,9 @@ const navigate = useNavigate();
         minHeight: '100px'  
       }}
     />
+    <div style={{ padding: '8px', textAlign: 'right', fontSize: '12px', color: '#666', borderTop: '1px solid #f0f0f0' }}>
+      {(formData.description ? formData.description.length : 0)}/200
+    </div>
   </div>
 </div>
 

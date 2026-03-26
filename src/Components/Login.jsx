@@ -253,6 +253,108 @@ const countryCodes = [
     }
   }, [isOtpSent, otpTimer]);
 
+  // Send OTP via WhatsApp
+  const sendWhatsAppOtp = async (phoneNumber, otp) => {
+    try {
+      // Format phone number for WhatsApp (remove non-digits and ensure country code)
+      const mobileNumber = String(phoneNumber).replace(/\D/g, ""); // Remove all non-numeric characters
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi there, 👋
+
+Your OTP for Pondy property login is: ${otp}
+
+⏱️ This OTP expires in 30 minutes.
+🔒 Never share this OTP with anyone.
+
+If you didn't request this OTP, please ignore this message.
+
+– Team Pondy Property`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ WhatsApp OTP sent successfully to", whatsappNumber);
+        return true;
+      }
+    } catch (whatsAppError) {
+      console.log("⚠️ WhatsApp OTP delivery failed (non-blocking):", whatsAppError.message);
+      // Non-blocking error - continue with regular OTP flow
+      return false;
+    }
+  };
+
+  // Send failed OTP attempt notification via WhatsApp
+  const sendFailedOtpNotification = async (phoneNumber) => {
+    try {
+      // Format phone number for WhatsApp (remove non-digits and ensure country code)
+      const mobileNumber = String(phoneNumber).replace(/\D/g, ""); // Remove all non-numeric characters
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi Owner, 🔔
+
+⚠️ Login Attempt Failed
+
+We noticed an incorrect OTP was entered during login.
+
+If this wasn't you, please secure your account immediately.
+
+For assistance, contact our support team:
+📞 +91-8300622013
+📧 info.rentpondy@gmail.com
+
+Stay secure!
+– Team Pondy property`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Failed OTP notification sent successfully to", whatsappNumber);
+        return true;
+      }
+    } catch (whatsAppError) {
+      console.log("⚠️ Failed OTP notification delivery failed (non-blocking):", whatsAppError.message);
+      // Non-blocking error - continue
+      return false;
+    }
+  };
+
+  // Send successful login notification via WhatsApp
+  const sendSuccessLoginNotification = async (phoneNumber) => {
+    try {
+      // Format phone number for WhatsApp (remove non-digits and ensure country code)
+      const mobileNumber = String(phoneNumber).replace(/\D/g, ""); // Remove all non-numeric characters
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi Owner, 👋
+Welcome to Pondy Property! 🏡
+
+✅ Login Successful
+
+You can now add, manage, and promote your properties easily.
+We're happy to have you with us!
+
+– Team Pondy Property`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Success login notification sent to", whatsappNumber);
+        return true;
+      }
+    } catch (whatsAppError) {
+      console.log("⚠️ Success login notification delivery failed (non-blocking):", whatsAppError.message);
+      // Non-blocking error - continue
+      return false;
+    }
+  };
+
   const handleSendOtp = async (e) => {
     e.preventDefault();
 
@@ -283,7 +385,10 @@ const countryCodes = [
       const generatedOtp = response.data.result?.otp;
 
       if (generatedOtp) {
-        toast.success('OTP Sent Successfully!', {
+        // Send OTP via WhatsApp (non-blocking)
+        await sendWhatsAppOtp(phoneNumber, generatedOtp);
+
+        toast.success('OTP Sent Successfully! Check your WhatsApp and SMS.', {
           position: 'top-center',
           autoClose: 20000,
         });
@@ -341,15 +446,22 @@ const countryCodes = [
           console.error('Error sending welcome notification:', notificationError);
           // Continue even if notification fails
         }
+
+        // Send successful login notification via WhatsApp (non-blocking)
+        await sendSuccessLoginNotification(phoneNumber);
         
         // Store phone number and navigate
         localStorage.setItem('phoneNumber', fullPhoneNumber);
+        localStorage.setItem('freshLogin', 'true'); // Set flag for role selection popup
         dispatch(setPhoneNumber(fullPhoneNumber));
-        navigate('/mobileviews');
+        navigate('/mobileviews', { state: { initialContent: 'bottomHome', freshLogin: true } });
       }
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'OTP verification failed!';
       toast.error(errorMessage);
+      
+      // Send failed OTP notification via WhatsApp (non-blocking)
+      await sendFailedOtpNotification(phoneNumber);
     }
   };
 
@@ -374,7 +486,10 @@ const countryCodes = [
       const newOtp = response.data.result?.otp;
 
       if (newOtp) {
-        toast.success(`OTP resent!`, {
+        // Send OTP via WhatsApp (non-blocking)
+        await sendWhatsAppOtp(phoneNumber, newOtp);
+
+        toast.success(`OTP resent! Check your WhatsApp and SMS.`, {
           position: 'top-center',
           autoClose: 20000,
         });

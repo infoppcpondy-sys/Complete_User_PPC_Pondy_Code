@@ -22,6 +22,11 @@ import { FaArrowLeft } from "react-icons/fa";
 
 
 const BuyerLists = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const storedPhoneNumber = location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
+  const [phoneNumber] = useState(storedPhoneNumber);
+
   const [assistanceData, setAssistanceData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -38,6 +43,8 @@ const BuyerLists = () => {
     const [isScrolling, setIsScrolling] = useState(false);
   
   const [plans, setPlans] = useState([]);
+  const scrollContainerRef = useRef(null);
+  const iconContainerRef = useRef(null);
 
 
     useEffect(() => {
@@ -102,12 +109,6 @@ useEffect(() => {
     const hoverStyle = {
       backgroundColor: "#017a6e",
     };
-  const navigate = useNavigate();
-  const scrollContainerRef = useRef(null);
-  const iconContainerRef = useRef(null);
-  const location = useLocation();
-  const storedPhoneNumber = location.state?.phoneNumber || localStorage.getItem("phoneNumber") || "";
-  const [phoneNumber] = useState(storedPhoneNumber);
 
   const handleConfirmCall = (type, phone, ba_id) => {
     setSelectedType(type);

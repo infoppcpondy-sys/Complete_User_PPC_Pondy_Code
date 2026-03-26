@@ -34,12 +34,135 @@ import { FcSearch } from "react-icons/fc";
 
 
 function EditForm({ ppcId, phoneNumber }) {
+    // State and Union Territory List
+    const statesList = [
+      { name: "Andhra Pradesh", type: "State" },
+      { name: "Arunachal Pradesh", type: "State" },
+      { name: "Assam", type: "State" },
+      { name: "Bihar", type: "State" },
+      { name: "Chhattisgarh", type: "State" },
+      { name: "Goa", type: "State" },
+      { name: "Gujarat", type: "State" },
+      { name: "Haryana", type: "State" },
+      { name: "Himachal Pradesh", type: "State" },
+      { name: "Jharkhand", type: "State" },
+      { name: "Karnataka", type: "State" },
+      { name: "Kerala", type: "State" },
+      { name: "Madhya Pradesh", type: "State" },
+      { name: "Maharashtra", type: "State" },
+      { name: "Manipur", type: "State" },
+      { name: "Meghalaya", type: "State" },
+      { name: "Mizoram", type: "State" },
+      { name: "Nagaland", type: "State" },
+      { name: "Odisha", type: "State" },
+      { name: "Punjab", type: "State" },
+      { name: "Rajasthan", type: "State" },
+      { name: "Sikkim", type: "State" },
+      { name: "Tamil Nadu", type: "State" },
+      { name: "Telangana", type: "State" },
+      { name: "Tripura", type: "State" },
+      { name: "Uttar Pradesh", type: "State" },
+      { name: "Uttarakhand", type: "State" },
+      { name: "West Bengal", type: "State" },
+      { name: "Andaman and Nicobar Islands", type: "UT" },
+      { name: "Chandigarh", type: "UT" },
+      { name: "Dadra and Nagar Haveli and Daman and Diu", type: "UT" },
+      { name: "Lakshadweep", type: "UT" },
+      { name: "Delhi", type: "UT" },
+      { name: "Puducherry", type: "UT" },
+      { name: "Ladakh", type: "UT" },
+      { name: "Jammu and Kashmir", type: "UT" }
+    ];
+
+    // Area-to-Pincode mapping
+    const areaPincodeMap = {
+      "Abishegapakkam": "605007",
+      "Ariyankuppam": "605007",
+      "Arumbarthapuram": "605110",
+      "Bahour": "605101",
+      "Bommaiyarpalayam": "605106",
+      "Cathedral": "605001",
+      "Chinna Kalapet": "605014",
+      "Chinna Veerampatinam": "605007",
+      "Dharmapuri": "605003",
+      "Dupleix Nagar": "605001",
+      "Embalam": "605106",
+      "Heritage Town": "605001",
+      "Iyyanar Koil": "605013",
+      "Jipmer Campus": "605006",
+      "Kadirkamam": "605009",
+      "Kalapet": "605014",
+      "Kanniakoil": "605010",
+      "Karayamputhur": "605106",
+      "Karuvadikuppam": "605008",
+      "Katterikuppam": "605009",
+      "Kirumampakkam": "605502",
+      "Koodapakkam": "605502",
+      "Korkadu": "605501",
+      "Kottakuppam": "605104",
+      "Kottakuppam Puduthurai": "605007",
+      "Kunichempet": "605006",
+      "Kuruvinatham": "605007",
+      "Kurusukuppam": "605012",
+      "Lawspet": "605008",
+      "Madukarai": "605107",
+      "Madagadipet": "605107",
+      "Manalipet": "605010",
+      "Manapattu": "605105",
+      "Mangalam": "605004",
+      "Mannadipet": "605501",
+      "Mettupalayam": "605009",
+      "MG Road": "605001",
+      "Mission Street": "605001",
+      "Moolakulam": "605010",
+      "Mudaliarpet": "605004",
+      "Murungapakkam": "605004",
+      "Nallambal": "605006",
+      "Natesan Nagar": "605005",
+      "Nellithope": "605005",
+      "Olandai Keerapalayam": "605010",
+      "Orleanpet": "605001",
+      "Osudu": "605110",
+      "Ousteri": "605009",
+      "Pillaiyarkuppam (Ariyankuppam)": "605007",
+      "Pillaiyarkuppam (Bahour)": "605101",
+      "Pondicherry University": "605014",
+      "Pudhu Nagar": "605010",
+      "Rainbow Nagar": "605011",
+      "Reddiarpalayam": "605010",
+      "Sanjay Gandhi Nagar": "605005",
+      "Saram": "605013",
+      "Seedhankuppam": "605005",
+      "Seliamedu": "605106",
+      "Sita Nagar": "605013",
+      "Solai Nagar": "605010",
+      "Sri Aurobindo Ashram": "605002",
+      "Subbaiah Salai": "605001",
+      "Sultanpet": "605003",
+      "Thavalakuppam": "605009",
+      "Thengaithittu": "605004",
+      "Thondamanatham": "605502",
+      "Thirubuvanai": "605107",
+      "Thirukanchi": "605009",
+      "Thiruthani": "605006",
+      "Vaithikuppam": "605012",
+      "Vadhanur": "605111",
+      "Veerampattinam": "605007",
+      "Velrampet": "605004",
+      "Villianur": "605110",
+      "White Town": "605001"
+    };
+
     const previewRef = useRef(null);
+    const areaDropdownRef = useRef(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [priceInWords, setPriceInWords] = useState("");
     const [loading, setLoading] = useState(false);
     const [step, setStep] = useState("form");
     const [isPreview, setIsPreview] = useState(false);
+    const [showAreaDropdown, setShowAreaDropdown] = useState(false);
+    const [filteredAreas, setFilteredAreas] = useState([]);
+    const [areaInputValue, setAreaInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
       const [isSuccess, setIsSuccess] = useState(false);
       const [showCheckmark, setShowCheckmark] = useState(false);
@@ -475,11 +598,48 @@ const handleClear = () => {
   const [photos, setPhotos] = useState([]);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [video, setVideo] = useState(null);
+  const [removedPhotoUrls, setRemovedPhotoUrls] = useState([]); // Track removed photos
+  const [removedVideoUrls, setRemovedVideoUrls] = useState([]); // Track removed videos
+  const [validationErrors, setValidationErrors] = useState([]);
+  const [showValidationModal, setShowValidationModal] = useState(false);
 
   // const handlePreview = () => {
   //   setIsPreview(!isPreview);
   // };
+  // Required fields validation
+  const requiredFields = [
+    { name: 'propertyMode', label: 'Property Mode' },
+    { name: 'propertyType', label: 'Property Type' },
+    { name: 'price', label: 'Price' },
+    { name: 'totalArea', label: 'Total Area' },
+    { name: 'areaUnit', label: 'Area Unit' },
+    { name: 'postedBy', label: 'Posted By' },
+    { name: 'salesType', label: 'Sales Type' },
+    { name: 'state', label: 'State' },
+    { name: 'city', label: 'City' },
+    { name: 'area', label: 'Area' },
+    { name: 'pinCode', label: 'Pin Code' },
+  ];
+
+  const validateRequiredFields = () => {
+    const errors = [];
+    requiredFields.forEach(field => {
+      if (!formData[field.name] || formData[field.name].toString().trim() === '') {
+        errors.push(`${field.label} is required`);
+      }
+    });
+    return errors;
+  };
+
   const handlePreview = () => {
+    // Validate required fields
+    const errors = validateRequiredFields();
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      setShowValidationModal(true);
+      return;
+    }
+
     setIsPreview(!isPreview);
     setIsPreviewOpen(true); // Open the preview
   
@@ -522,17 +682,23 @@ const formattedUpdatedAt = formData.updatedAt
       try {
         const response = await axios.get(`${process.env.REACT_APP_API_URL}/fetch-data?ppcId=${ppcId}`);
         const data = response.data.user;
+        
+        // Store existing photos as URLs (not File objects)
         setPhotos(
           Array.isArray(data.photos) 
-            // ? data.photos.map(photo => (typeof photo === "string" ? photo : photo.photo)) 
-            ? data.photos.map(photo => (typeof photo === "string" ? photo : photo.photoUrl)) 
-
+            ? data.photos.map(photo => (typeof photo === "string" ? photo : photo.photoUrl))
             : []
         ); 
-      setVideos(Array.isArray(data.video) ? data.video : []);
+        
+        // Store existing videos
+        setVideos(Array.isArray(data.video) ? data.video : []);
 
-        // setVideo(data.video || null);
+        // Reset removed media tracking on fresh load
+        setRemovedPhotoUrls([]);
+        setRemovedVideoUrls([]);
+
         setFormData({
+          ppcId: data.ppcId || '',
           propertyMode: data.propertyMode || '',
           propertyType: data.propertyType || '',
           price: data.price || '',
@@ -570,18 +736,22 @@ const formattedUpdatedAt = formData.updatedAt
           streetName: data.streetName || '',
           doorNumber: data.doorNumber || '',
           nagar: data.nagar || '',
-          pinCode:data.pinCode || '',
+          pinCode: data.pinCode || '',
           ownerName: data.ownerName || '',
+          phoneNumber: data.phoneNumber || phoneNumber || '',
           alternatePhone: data.alternatePhone || '',
           email: data.email || '',
           bestTimeToCall: data.bestTimeToCall || '',
           locationCoordinates: data.locationCoordinates || ''
-
         });
-        
-        setPhotos(data.photos || []);
-        setVideo(data.video || null);
+        // Initialize area input value
+        setAreaInputValue(data.area || '');
       } catch (error) {
+        console.error('Error fetching property data:', error);
+        setMessage({
+          text: 'Error loading property data. Please refresh.',
+          type: 'error'
+        });
       }
     };
     if (ppcId) {
@@ -590,6 +760,17 @@ const formattedUpdatedAt = formData.updatedAt
     }
   }, [ppcId]);
 
+  // Close area dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (areaDropdownRef.current && !areaDropdownRef.current.contains(event.target)) {
+        setShowAreaDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const propertyDetailsList = [
     { heading: true, label: "Basic Property Info" }, // Heading 1
@@ -947,6 +1128,11 @@ const compressImageToSize = (blob, targetSizeKB = 30, onProgressUpdate = null) =
   }
 };
    const removePhoto = (index) => {
+    const photoToRemove = photos[index];
+    // If it's a string URL (existing photo from server), track it for deletion
+    if (typeof photoToRemove === 'string') {
+      setRemovedPhotoUrls([...removedPhotoUrls, photoToRemove]);
+    }
     setPhotos(photos.filter((_, i) => i !== index));
     if (index === selectedPhotoIndex) {
       setSelectedPhotoIndex(0);
@@ -1155,7 +1341,12 @@ const compressVideo = async (file) => {
 // };
 
   const removeVideo = (indexToRemove) => {
-  setVideos(prev => prev.filter((_, index) => index !== indexToRemove));
+    const videoToRemove = videos[indexToRemove];
+    // If it's a string URL (existing video from server), track it for deletion
+    if (typeof videoToRemove === 'string') {
+      setRemovedVideoUrls([...removedVideoUrls, videoToRemove]);
+    }
+    setVideos(prev => prev.filter((_, index) => index !== indexToRemove));
     fileInputRef.current.value = ''; // Reset the file input
   };
 
@@ -1306,46 +1497,108 @@ const shouldHideField = (fieldName) =>
   const handleSubmit = async (e) => {
   e.preventDefault();
 
-  // Property description is now optional
+  // Validate required fields first
+  const errors = validateRequiredFields();
+  if (errors.length > 0) {
+    setValidationErrors(errors);
+    setShowValidationModal(true);
+    return;
+  }
 
+  // Validation
   if (!ppcId) {
-    setMessage("PPC-ID is required. Please refresh or try again.");
+    setMessage({ text: "PPC-ID is required. Please refresh or try again.", type: "error" });
     return;
   }
 
   const formDataToSend = new FormData();
   formDataToSend.append("ppcId", ppcId);
 
+  // Determine status based on validation
+  const validationErrors = validateRequiredFields();
+  const status = validationErrors.length === 0 ? 'complete' : 'incomplete';
+
+  // Append all form fields
   Object.keys(formData).forEach((key) => {
-    formDataToSend.append(key, formData[key]);
+    if (formData[key] !== null && formData[key] !== undefined) {
+      formDataToSend.append(key, formData[key]);
+    }
   });
 
+  // Append status
+  formDataToSend.append('status', status);
+
+  // Only append NEW photos (File objects), not existing URLs
   photos.forEach((photo) => {
-    formDataToSend.append("photos", photo);
+    if (photo instanceof File) {
+      formDataToSend.append("photos", photo);
+    }
   });
 
-  videos.forEach(file => {
-    formDataToSend.append("video", file); // ⬅️ matches backend field
+  // Only append NEW videos (File objects), not existing URLs
+  videos.forEach((video) => {
+    if (video instanceof File) {
+      formDataToSend.append("video", video);
+    }
   });
+
+  // Append removed photo URLs for deletion
+  if (removedPhotoUrls.length > 0) {
+    formDataToSend.append("removedPhotos", JSON.stringify(removedPhotoUrls));
+  }
+
+  // Append removed video URLs for deletion
+  if (removedVideoUrls.length > 0) {
+    formDataToSend.append("removedVideos", JSON.stringify(removedVideoUrls));
+  }
 
   try {
-    setIsUploading(true); // ⬅️ Show loading
+    setIsUploading(true);
+    
     const response = await axios.post(
       `${process.env.REACT_APP_API_URL}/update-property`,
       formDataToSend,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
 
-    setMessage(response.data.message);
+    if (response.data.success || response.status === 200) {
+      setMessage({
+        text: response.data.message || "Property updated successfully!",
+        type: "success"
+      });
 
-    setTimeout(() => {
-      navigate('/my-property');
-    }, 2000);
+      // Reset removed media tracking after successful submission
+      setRemovedPhotoUrls([]);
+      setRemovedVideoUrls([]);
+
+      setTimeout(() => {
+        navigate('/');
+      }, 2000);
+    } else {
+      setMessage({
+        text: response.data.message || "Error saving property data.",
+        type: "error"
+      });
+    }
 
   } catch (error) {
-    setMessage("Error saving property data.");
+    console.error("Submit error:", error.response?.data || error.message);
+    
+    let errorMessage = "Error saving property data.";
+    if (error.response?.status === 400) {
+      errorMessage = error.response.data.message || "Invalid data provided.";
+    } else if (error.response?.status === 500) {
+      errorMessage = "Server error. Please try again later.";
+    } else if (error.request) {
+      errorMessage = "Network error. Please check your connection.";
+    }
+    
+    setMessage({
+      text: errorMessage,
+      type: "error"
+    });
   } finally {
-    setIsUploading(false); // ⬅️ Hide loading
+    setIsUploading(false);
   }
 };
 
@@ -1506,7 +1759,14 @@ const renderDropdown = (field) => {
     );
   }
 
-  const options = dataList[field] || [];
+  // Get options list - use statesList for state field, otherwise use dataList
+  let options = [];
+  if (field === 'state') {
+    options = statesList.map(s => s.name);
+  } else {
+    options = dataList[field] || [];
+  }
+
   const filteredOptions = options.filter((option) =>
     option.toLowerCase().includes(dropdownState.filterText.toLowerCase())
   );
@@ -1603,56 +1863,71 @@ const renderDropdown = (field) => {
                 maxHeight: '350px',
               }}
             >
-              {filteredOptions.map((option, index) => (
-                <li
-                  key={index}
-                onClick={() => {
-  setFormData((prevState) => ({
-    ...prevState,
-    [field]: option,
-  }));
+              {filteredOptions.map((option, index) => {
+                // Get the state type if this is the state field
+                let displayLabel = option;
+                let stateType = null;
+                if (field === 'state') {
+                  const stateObj = statesList.find(s => s.name.toLowerCase() === option.toLowerCase());
+                  if (stateObj) {
+                    stateType = stateObj.type;
+                    displayLabel = stateObj.type === 'UT' ? `${stateObj.name} (UT)` : stateObj.name;
+                  }
+                }
 
-  toggleDropdown(field); // Close current dropdown
- 
-  const currentIndex = filteredDropdownFieldOrder.indexOf(field);
-if (currentIndex !== -1 && currentIndex < filteredDropdownFieldOrder.length - 1) {
-  const nextField = filteredDropdownFieldOrder[currentIndex + 1];
+                return (
+                  <li
+                    key={index}
+                  onClick={() => {
+    setFormData((prevState) => ({
+      ...prevState,
+      [field]: option,
+    }));
 
-  if (nonDropdownFields.includes(nextField)) {
-    // Focus input field
-    setTimeout(() => {
-      const nextInput = document.querySelector(`[name="${nextField}"]`);
-      if (nextInput) {
-        nextInput.focus();
-        nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }, 150);
-  } else {
-    // Open next dropdown
-    setTimeout(() => {
-      toggleDropdown(nextField);
+    toggleDropdown(field); // Close current dropdown
+   
+    const currentIndex = filteredDropdownFieldOrder.indexOf(field);
+  if (currentIndex !== -1 && currentIndex < filteredDropdownFieldOrder.length - 1) {
+    const nextField = filteredDropdownFieldOrder[currentIndex + 1];
+
+    if (nonDropdownFields.includes(nextField)) {
+      // Focus input field
       setTimeout(() => {
-        const el = document.querySelector(`[data-field="${nextField}"]`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
-    }, 0);
+        const nextInput = document.querySelector(`[name="${nextField}"]`);
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 150);
+    } else {
+      // Open next dropdown
+      setTimeout(() => {
+        toggleDropdown(nextField);
+        setTimeout(() => {
+          const el = document.querySelector(`[data-field="${nextField}"]`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }, 0);
+    }
   }
-}
 
-}}
+  }}
 
-                  style={{
-                    fontWeight: 300,
-                    padding: '5px',
-                    cursor: 'pointer',
-                    color: 'grey',
-                    marginBottom: '5px',
-                    borderBottom: '1px solid #D0D7DE',
-                  }}
-                >
-                  {option}
-                </li>
-              ))}
+                    style={{
+                      fontWeight: stateType === 'UT' ? 500 : 300,
+                      padding: '8px 10px',
+                      cursor: 'pointer',
+                      color: stateType === 'UT' ? '#0B57CF' : 'grey',
+                      marginBottom: '5px',
+                      borderBottom: '1px solid #D0D7DE',
+                      backgroundColor: stateType === 'UT' ? '#f0f7ff' : 'transparent',
+                      borderRadius: '4px'
+                    }}
+                  >
+                    {displayLabel}
+                  </li>
+                );
+              })}
             </ul>
 
             <div className="d-flex justify-content-end">
@@ -1804,7 +2079,7 @@ const handleEdit = () => {
   setIsPreview(false);
 };
 
-const isReadOnly = true; // set true to make it readonly
+const isReadOnly = false; // set true to make it readonly
 
   return (
     <div className="d-flex align-items-center justify-content-center  p-1 w-100">
@@ -1826,6 +2101,108 @@ const isReadOnly = true; // set true to make it readonly
   </div>
 )}
 
+
+{/* Validation Errors Modal */}
+{showValidationModal && (
+  <div style={{
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 9999,
+    animation: 'fadeIn 0.3s ease-in-out'
+  }}>
+    <div style={{
+      backgroundColor: 'white',
+      borderRadius: '12px',
+      padding: '30px',
+      maxWidth: '400px',
+      width: '90%',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
+      animation: 'popupOpen 0.3s ease-in-out'
+    }}>
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '20px'
+      }}>
+        <h5 style={{
+          color: '#E74C3C',
+          fontSize: '18px',
+          fontWeight: '600',
+          margin: 0
+        }}>
+          Please complete required fields:
+        </h5>
+        <button
+          type="button"
+          onClick={() => setShowValidationModal(false)}
+          style={{
+            background: 'none',
+            border: 'none',
+            fontSize: '24px',
+            cursor: 'pointer',
+            color: '#999',
+            padding: 0
+          }}
+        >
+          ×
+        </button>
+      </div>
+
+      <ul style={{
+        listStyle: 'none',
+        padding: 0,
+        margin: '0 0 20px 0'
+      }}>
+        {validationErrors.map((error, index) => (
+          <li key={index} style={{
+            color: '#E74C3C',
+            fontSize: '14px',
+            marginBottom: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <span style={{
+              color: '#E74C3C',
+              fontWeight: 'bold',
+              fontSize: '16px'
+            }}>●</span>
+            {error}
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={() => setShowValidationModal(false)}
+        style={{
+          width: '100%',
+          padding: '12px',
+          backgroundColor: '#E74C3C',
+          color: 'white',
+          border: 'none',
+          borderRadius: '8px',
+          fontSize: '16px',
+          fontWeight: '600',
+          cursor: 'pointer',
+          transition: 'background-color 0.3s ease'
+        }}
+        onMouseOver={(e) => e.target.style.backgroundColor = '#C0392B'}
+        onMouseOut={(e) => e.target.style.backgroundColor = '#E74C3C'}
+      >
+        Close
+      </button>
+    </div>
+  </div>
+)}
 
  {!isPreview ? (
 
@@ -3367,18 +3744,49 @@ onClick={() => removePhoto(index)}>
 
 <div className="form-group">
   <label>State:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
-  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff" }}>
-    <MdLocationCity className="input-icon" style={{color: '#2F747F', marginLeft:"10px"}} />
-    <input
-      type="text"
-      name="state"
-      value={formData.state}
-      onChange={handleFieldChange}
-      className="form-input m-0"
-      placeholder="State"
-      required
-      style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
-    />
+  <div style={{ display: "flex", alignItems: "center" }}>
+    <div style={{ flex: "1" }}>
+      <select
+        name="state"
+        value={formData.state || ""}
+        onChange={handleFieldChange}
+        className="form-control"
+        style={{ display: "none" }}
+      >
+        <option value="">Select State</option>
+        {statesList.map((stateObj, index) => (
+          <option key={index} value={stateObj.name}>
+            {stateObj.type === 'UT' ? `${stateObj.name} (UT)` : stateObj.name}
+          </option>
+        ))}
+      </select>
+
+      <button
+        className="m-0"
+        type="button"
+        onClick={() => toggleDropdown("state")}
+        style={{
+          cursor: "pointer",
+          border: "1px solid #2F747F",
+          padding: "10px",
+          background: "#fff",
+          borderRadius: "5px",
+          width: "100%",
+          textAlign: "left",
+          color: "#2F747F",
+          display: "flex",
+          alignItems: "center",
+          gap: "10px"
+        }}
+      >
+        <span>
+          {fieldIcons.state || <MdLocationCity />}
+        </span>
+        <span>{formData.state || "Select State"}</span>
+      </button>
+
+      {renderDropdown("state")}
+    </div>
   </div>
 </div>
   {/* City */}
@@ -3390,7 +3798,7 @@ onClick={() => removePhoto(index)}>
     <input
       type="text"
       name="city"
-      value={formData.city} readOnly
+      value={formData.city}
       onChange={handleFieldChange}
       className="form-input m-0"
       placeholder="City"
@@ -3451,20 +3859,97 @@ onClick={() => removePhoto(index)}>
   </div>
 
   {/* area */}
-  <div className="form-group">
+  <div className="form-group" ref={areaDropdownRef}>
   <label>Area:<span style={{ color: 'red', marginLeft: '4px' }}>*</span></label>
-  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff" }}>
+  <div className="input-card p-0 rounded-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%',  border: '1px solid #2F747F', background:"#fff", position: 'relative' }}>
     <MdLocationOn className="input-icon" style={{color: '#2F747F', marginLeft:"10px"}} />
     <input
       type="text"
       name="area"
-      value={formData.area} readOnly
-      onChange={handleFieldChange}
+      value={areaInputValue}
+      onChange={(e) => {
+        const value = e.target.value;
+        setFormData(prev => ({ ...prev, area: value }));
+        
+        // Filter areas based on input
+        if (value.length > 0) {
+          const filtered = Object.keys(areaPincodeMap).filter(area =>
+            area.toLowerCase().includes(value.toLowerCase())
+          );
+          setFilteredAreas(filtered);
+          setShowAreaDropdown(filtered.length > 0);
+          setAreaInputValue(value);
+        } else {
+          setShowAreaDropdown(false);
+          setFilteredAreas([]);
+          setAreaInputValue("");
+        }
+      }}
+      onFocus={() => {
+        if (areaInputValue.length > 0) {
+          const filtered = Object.keys(areaPincodeMap).filter(area =>
+            area.toLowerCase().includes(areaInputValue.toLowerCase())
+          );
+          setFilteredAreas(filtered);
+          if (filtered.length > 0) {
+            setShowAreaDropdown(true);
+          }
+        }
+      }}
       className="form-input m-0"
       placeholder="Area"
       required
       style={{ flex: '1 0 80%', padding: '8px', fontSize: '14px', border: 'none', outline: 'none' }}
     />
+    {/* Area Dropdown Suggestions */}
+    {showAreaDropdown && filteredAreas.length > 0 && (
+      <div style={{
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        backgroundColor: 'white',
+        border: '1px solid #2F747F',
+        borderTop: 'none',
+        maxHeight: '200px',
+        overflowY: 'auto',
+        zIndex: 1000,
+        boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+      }}>
+        {filteredAreas.map((area, index) => (
+          <div
+            key={index}
+            onClick={() => {
+              const pincode = areaPincodeMap[area];
+              setFormData(prev => ({
+                ...prev,
+                area: area,
+                pinCode: pincode
+              }));
+              setAreaInputValue(area);
+              setShowAreaDropdown(false);
+              setFilteredAreas([]);
+            }}
+            style={{
+              padding: '10px 15px',
+              cursor: 'pointer',
+              borderBottom: '1px solid #eee',
+              backgroundColor: '#fff',
+              transition: 'background-color 0.2s'
+            }}
+            onMouseEnter={(e) => e.target.style.backgroundColor = '#f5f5f5'}
+            onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+          >
+            <div style={{ fontSize: '13px', fontWeight: '500', color: '#2F747F' }}>
+              {area}
+            </div>
+            <div style={{ fontSize: '12px', color: '#999', marginTop: '3px' }}>
+              PIN: {areaPincodeMap[area]}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
   </div>
 </div>
   {/* streetName */}

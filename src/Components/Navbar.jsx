@@ -54,7 +54,51 @@ const SidebarApp = () => {
 
 const dispatch = useDispatch();
 
-const handleLogout = () => {
+// Send logout notification via WhatsApp
+const sendLogoutNotification = async (phoneNumber) => {
+  try {
+    // Format phone number for WhatsApp (remove non-digits and ensure country code)
+    const mobileNumber = String(phoneNumber).replace(/\D/g, ""); // Remove all non-numeric characters
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hi Owner, 👋
+
+🔓 You've Been Logged Out
+
+Your Pondy Property account has been logged out successfully.
+
+If you didn't perform this action, please:
+📞 Contact us: +91-8300622013
+📧 Email: info.ppc@gmail.com
+
+Stay safe and secure!
+
+– Team Rent Pondy`;
+
+      await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Logout notification sent successfully to", whatsappNumber);
+      return true;
+    }
+  } catch (whatsAppError) {
+    console.log("⚠️ Logout notification delivery failed (non-blocking):", whatsAppError.message);
+    // Non-blocking error - continue logout
+    return false;
+  }
+};
+
+const handleLogout = async () => {
+  // Get phone number before clearing
+  const userPhoneNumber = localStorage.getItem('phoneNumber');
+  
+  // Send logout notification via WhatsApp (non-blocking)
+  if (userPhoneNumber) {
+    await sendLogoutNotification(userPhoneNumber);
+  }
+  
   // Clear Redux store
   dispatch(setPhoneNumber(null)); // Or use a dedicated logout action if you have one
   

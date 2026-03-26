@@ -52,6 +52,14 @@ const EditBuyerAssistance = () => {
   const [dataList, setDataList] = useState({});
   const [loading, setLoading] = useState(true);
   const [allowedRoles, setAllowedRoles] = useState([]);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+
+  // Define field order for auto-navigation
+  const fieldOrder = [
+    "minPrice", "maxPrice", "propertyMode", "propertyType", 
+    "noOfBHK", "facing", "propertyApproved", "bankLoan", 
+    "propertyAge", "state", "areaUnit", "paymentType"
+  ];
 
   const [isScrolling, setIsScrolling] = useState(false);
 
@@ -129,7 +137,16 @@ const EditBuyerAssistance = () => {
   // Handle dropdown selection
   const handleDropdownSelect = (field, value) => {
     setFormData((prevState) => ({ ...prevState, [field]: value }));
-    setDropdownState({ activeDropdown: null, filterText: "" });
+    
+    // Find current field index and move to next dropdown field
+    const currentIndex = fieldOrder.indexOf(field);
+    if (currentIndex !== -1 && currentIndex < fieldOrder.length - 1) {
+      const nextField = fieldOrder[currentIndex + 1];
+      setDropdownState({ activeDropdown: nextField, filterText: "" });
+    } else {
+      // If at end of fields, close the dropdown
+      setDropdownState({ activeDropdown: null, filterText: "" });
+    }
   };
 
   // Handle form input change
@@ -144,34 +161,40 @@ const EditBuyerAssistance = () => {
     try {
       if (ba_id) {
         // ✅ Update existing request
-await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_id}`, formData);
-        alert("Request updated successfully!");
+        await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_id}`, formData);
+        setShowSuccessPopup(true);
+        setTimeout(() => {
+          setShowSuccessPopup(false);
+          navigate(`/detail-buyer-assis/${ba_id}`);
+        }, 1000);
       } else {
         // ✅ Create new request
         await axios.post(`${process.env.REACT_APP_API_URL}/add-buyerAssistance`, formData);
-        alert("Request added successfully!");
+        setShowSuccessPopup(true);
+        setTimeout(() => {
+          setShowSuccessPopup(false);
+          setFormData({
+            phoneNumber: "",
+            altPhoneNumber: "",
+            city: "",
+            area: "",
+            loanInput: "",
+            minPrice: "",
+            maxPrice: "",
+            areaUnit: "",
+            noOfBHK: "",
+            propertyMode: "",
+            propertyType: "",
+            propertyAge: "",
+            bankLoan: "",
+            propertyApproved: "",
+            facing: "",
+            state: "",
+            paymentType: "",
+            description: "",
+          });
+        }, 3000);
       }
-
-      setFormData({
-        phoneNumber: "",
-        altPhoneNumber: "",
-        city: "",
-        area: "",
-        loanInput: "",
-        minPrice: "",
-        maxPrice: "",
-        areaUnit: "",
-        noOfBHK: "",
-        propertyMode: "",
-        propertyType: "",
-        propertyAge: "",
-        bankLoan: "",
-        propertyApproved: "",
-        facing: "",
-        state: "",
-        paymentType: "",
-        description: "",
-      });
 
      } catch (error) {
       alert("Failed to process the request.");
@@ -268,6 +291,7 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                     animation: 'popupOpen 0.3s ease-in-out',
                   }}
                 >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Minimum Price</h6>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <input
                       type="text"
@@ -351,6 +375,7 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                     animation: 'popupOpen 0.3s ease-in-out',
                   }}
                 >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Maximum Price</h6>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <input
                       type="text"
@@ -442,14 +467,53 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
               </div>
 
               {dropdownState.activeDropdown === "propertyMode" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control m-0 mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState((prevState) => ({ ...prevState, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Property Mode</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState((prevState) => ({ ...prevState, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.propertyMode || [])
                       .filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase()))
@@ -458,6 +522,12 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                           key={index}
                           className="list-group-item list-group-item-action d-flex align-items-center"
                           onClick={() => handleDropdownSelect("propertyMode", option)}
+                          style={{
+                            padding: '5px',
+                            cursor: 'pointer',
+                            color: "#26794A",
+                            marginBottom: '5px',
+                          }}
                         >
                           {option}
                         </li>
@@ -483,20 +553,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "propertyType" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Property Type</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.propertyType || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("propertyType", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -520,20 +635,68 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "noOfBHK" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Number of Bedrooms</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
-                    {(dataList.noOfBHK || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
+                    {[
+                      "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5 BHK",
+                      "6 BHK", "7 BHK", "8 BHK", "9 BHK", "10 BHK"
+                    ].filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("noOfBHK", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -557,20 +720,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "facing" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Facing</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.facing || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("facing", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -594,20 +802,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "propertyApproved" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Property Approved</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.propertyApproved || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("propertyApproved", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -631,20 +884,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "bankLoan" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Bank Loan</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.bankLoan || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("bankLoan", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -668,20 +966,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                 </button>
               </div>
               {dropdownState.activeDropdown === "propertyAge" && (
-                <div className="dropdown-popup w-100">
-                  <input
-                    type="text"
-                    className="form-control mt-2"
-                    placeholder="Filter options..."
-                    value={dropdownState.filterText}
-                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                  />
+                <div
+                  className="dropdown-popup"
+                  style={{
+                    position: 'fixed',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    backgroundColor: '#E9F7F2',
+                    width: '100%',
+                    maxWidth: '350px',
+                    padding: '10px',
+                    zIndex: 10,
+                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '8px',
+                    overflowY: 'auto',
+                    maxHeight: '50vh',
+                    animation: 'popupOpen 0.3s ease-in-out',
+                  }}
+                >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Property Age</h6>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control m-0 mt-2"
+                      placeholder="Filter options..."
+                      value={dropdownState.filterText}
+                      onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                      style={{
+                        width: '80%',
+                        padding: '5px',
+                        background: "#C0DFDA",
+                        border: "none",
+                        outline: "none"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown()}
+                      style={{
+                        cursor: 'pointer',
+                        border: 'none',
+                        background: 'none',
+                      }}
+                    >
+                      <FaTimes size={18} color="red" />
+                    </button>
+                  </div>
                   <ul className="list-group mt-2 w-100">
                     {(dataList.propertyAge || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                       <li
                         key={index}
                         className="list-group-item list-group-item-action d-flex align-items-center"
                         onClick={() => handleDropdownSelect("propertyAge", option)}
+                        style={{
+                          padding: '5px',
+                          cursor: 'pointer',
+                          color: "#26794A",
+                          marginBottom: '5px',
+                        }}
                       >
                         {option}
                       </li>
@@ -732,20 +1075,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
               </button>
             </div>
             {dropdownState.activeDropdown === "state" && (
-              <div className="dropdown-popup w-100">
-                <input
-                  type="text"
-                  className="form-control mt-2"
-                  placeholder="Filter options..."
-                  value={dropdownState.filterText}
-                  onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                />
+              <div
+                className="dropdown-popup"
+                style={{
+                  position: 'fixed',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  backgroundColor: '#E9F7F2',
+                  width: '100%',
+                  maxWidth: '350px',
+                  padding: '10px',
+                  zIndex: 10,
+                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                  borderRadius: '8px',
+                  overflowY: 'auto',
+                  maxHeight: '50vh',
+                  animation: 'popupOpen 0.3s ease-in-out',
+                }}
+              >
+                <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select State</h6>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    className="form-control m-0 mt-2"
+                    placeholder="Filter options..."
+                    value={dropdownState.filterText}
+                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                    style={{
+                      width: '80%',
+                      padding: '5px',
+                      background: "#C0DFDA",
+                      border: "none",
+                      outline: "none"
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleDropdown()}
+                    style={{
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: 'none',
+                    }}
+                  >
+                    <FaTimes size={18} color="red" />
+                  </button>
+                </div>
                 <ul className="list-group mt-2 w-100">
                   {(dataList.state || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                     <li
                       key={index}
                       className="list-group-item list-group-item-action d-flex align-items-center"
                       onClick={() => handleDropdownSelect("state", option)}
+                      style={{
+                        padding: '5px',
+                        cursor: 'pointer',
+                        color: "#26794A",
+                        marginBottom: '5px',
+                      }}
                     >
                       {option}
                     </li>
@@ -795,20 +1183,65 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
               </button>
             </div>
             {dropdownState.activeDropdown === "areaUnit" && (
-              <div className="dropdown-popup w-100">
-                <input
-                  type="text"
-                  className="form-control mt-2"
-                  placeholder="Filter options..."
-                  value={dropdownState.filterText}
-                  onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
-                />
+              <div
+                className="dropdown-popup"
+                style={{
+                  position: 'fixed',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  backgroundColor: '#E9F7F2',
+                  width: '100%',
+                  maxWidth: '350px',
+                  padding: '10px',
+                  zIndex: 10,
+                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                  borderRadius: '8px',
+                  overflowY: 'auto',
+                  maxHeight: '50vh',
+                  animation: 'popupOpen 0.3s ease-in-out',
+                }}
+              >
+                <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Area Unit</h6>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    className="form-control m-0 mt-2"
+                    placeholder="Filter options..."
+                    value={dropdownState.filterText}
+                    onChange={(e) => setDropdownState(prev => ({ ...prev, filterText: e.target.value }))}
+                    style={{
+                      width: '80%',
+                      padding: '5px',
+                      background: "#C0DFDA",
+                      border: "none",
+                      outline: "none"
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleDropdown()}
+                    style={{
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: 'none',
+                    }}
+                  >
+                    <FaTimes size={18} color="red" />
+                  </button>
+                </div>
                 <ul className="list-group mt-2 w-100">
                   {(dataList.areaUnit || []).filter(option => option.toLowerCase().includes(dropdownState.filterText.toLowerCase())).map((option, index) => (
                     <li
                       key={index}
                       className="list-group-item list-group-item-action d-flex align-items-center"
                       onClick={() => handleDropdownSelect("areaUnit", option)}
+                      style={{
+                        padding: '5px',
+                        cursor: 'pointer',
+                        color: "#26794A",
+                        marginBottom: '5px',
+                      }}
                     >
                       {option}
                     </li>
@@ -863,6 +1296,7 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
                     animation: 'popupOpen 0.3s ease-in-out',
                   }}
                 >
+                  <h6 style={{ color: '#2F747F', fontWeight: 'bold', marginBottom: '10px' }}>Select Payment Type</h6>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <input
                       type="text"
@@ -965,6 +1399,33 @@ await axios.put(`${process.env.REACT_APP_API_URL}/update-buyer-Assistance/${ba_i
           </button>
         </form>
       </div>
+
+      {/* Success Popup */}
+      {showSuccessPopup && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            backgroundColor: '#fff',
+            padding: '30px',
+            borderRadius: '10px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            zIndex: 9999,
+            textAlign: 'center',
+            minWidth: '300px',
+          }}
+        >
+          <div style={{ fontSize: '48px', marginBottom: '15px' }}>✓</div>
+          <h5 style={{ color: '#2F747F', marginBottom: '10px', fontWeight: 'bold' }}>
+            Updated Successfully
+          </h5>
+          <p style={{ color: '#666', fontSize: '14px', marginBottom: '0' }}>
+            Your property assistance has been updated.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

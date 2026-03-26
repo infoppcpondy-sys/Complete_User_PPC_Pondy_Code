@@ -174,8 +174,83 @@ const [canViewToday, setCanViewToday] = useState(true);
 
 const [addressRequested, setAddressRequested] = useState(false);
 
+// Send address request notification to owner via WhatsApp
+const sendOwnerAddressRequestNotification = async (ownerPhone, userPhone, property) => {
+  console.log("🔔 sendOwnerAddressRequestNotification called with:", { ownerPhone, userPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for owner:", whatsappNumber);
 
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello Owner 👋
 
+A user has requested your property address on Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👤 User Name: User
+📞 User Phone: ${userPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: They want to view the complete address of your property.
+
+Best regards,
+Pondy Property Team`;
+
+      console.log("💬 Message to send to owner:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Owner address request notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ Owner address request notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send address request notification to user via WhatsApp
+const sendUserAddressRequestNotification = async (userPhone, ownerPhone, ownerName, property) => {
+  console.log("🔔 sendUserAddressRequestNotification called with:", { userPhone, ownerPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(userPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for user:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello User 👋
+
+Your request for property address has been sent to the owner on Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👨‍💼 Owner Name: ${ownerName || 'Owner'}
+📞 Owner Phone: ${ownerPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: The owner will share the complete address soon.
+
+Best regards,
+Pondy Property Team`;
+
+      console.log("💬 Message to send to user:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ User address request notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ User address request notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
 
   const handleAddressRequest = async () => {
   const storedPhoneNumber = localStorage.getItem("phoneNumber");
@@ -191,12 +266,194 @@ const [addressRequested, setAddressRequested] = useState(false);
       requesterPhoneNumber: storedPhoneNumber
     });
 
+    console.log("✅ Address request API response:", response.data);
     setMessage(response.data.message);
+    
+    // Send address request notifications via WhatsApp (non-blocking)
+    console.log("📤 Sending address request notifications...");
+    
+    if (propertyDetails && storedPhoneNumber) {
+      try {
+        // Send to owner
+        if (propertyDetails.phoneNumber) {
+          console.log("📧 Sending to owner:", propertyDetails.phoneNumber);
+          const ownerResult = await sendOwnerAddressRequestNotification(propertyDetails.phoneNumber, storedPhoneNumber, propertyDetails);
+          console.log("📧 Owner notification result:", ownerResult);
+        } else {
+          console.log("⚠️ Owner phone number not available");
+        }
+        
+        // Send to user
+        console.log("📧 Sending to user:", storedPhoneNumber);
+        const userResult = await sendUserAddressRequestNotification(storedPhoneNumber, propertyDetails.phoneNumber, propertyDetails.ownerName, propertyDetails);
+        console.log("📧 User notification result:", userResult);
+      } catch (notifError) {
+        console.error("❌ Error sending address request notifications:", notifError);
+      }
+    } else {
+      console.log("⚠️ Property details or stored phone not available", { propertyDetails, storedPhoneNumber });
+    }
   } catch (error) {
+    console.log("❌ Address request API error:", error.message);
     setMessage(error.response?.data?.message || "Failed to send address request.");
   }
 };
 
+// Send call notification to owner via WhatsApp
+const sendOwnerCallNotification = async (ownerPhone, userPhone, property) => {
+  console.log("🔔 sendOwnerCallNotification called with:", { ownerPhone, userPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for owner:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello Owner 👋
+
+A user is calling you from Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👤 User Name: User
+📞 User Phone: ${userPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: Be ready to answer the call and discuss the property details.
+
+Best regards,
+Rent Pondy Property Team`;
+
+      console.log("💬 Message to send to owner:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Owner call notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ Owner call notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send call notification to user via WhatsApp
+const sendUserCallNotification = async (userPhone, ownerPhone, ownerName, property) => {
+  console.log("🔔 sendUserCallNotification called with:", { userPhone, ownerPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(userPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for user:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello User 👋
+
+You are calling the owner from Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👨‍💼 Owner Name: ${ownerName || 'Owner'}
+📞 Owner Phone: ${ownerPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: Have a great conversation about the property.
+
+Best regards,
+Pondy Property Team`;
+
+      console.log("💬 Message to send to user:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ User call notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ User call notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send interest notification to owner via WhatsApp
+const sendOwnerInterestNotification = async (ownerPhone, userPhone, property) => {
+  console.log("🔔 sendOwnerInterestNotification called with:", { ownerPhone, userPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for owner:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello Owner 👋
+
+A user has shown interest in your property on Pondy Property Team!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👤 User Name: User
+📞 User Phone: ${userPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: They are very interested in your property and want to connect.
+
+Best regards,
+Pondy Property Team`;
+
+      console.log("💬 Message to send to owner:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Owner interest notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ Owner interest notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send interest notification to user via WhatsApp
+const sendUserInterestNotification = async (userPhone, ownerPhone, ownerName, property) => {
+  console.log("🔔 sendUserInterestNotification called with:", { userPhone, ownerPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(userPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for user:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello User 👋
+
+Your interest has been sent to the owner on Pondy Property Team!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👨‍💼 Owner Name: ${ownerName || 'Owner'}
+📞 Owner Phone: ${ownerPhone}
+📍 Location: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+
+Greeting: The owner will be notified about your interest soon.
+
+Best regards,
+Pondy Property Team`;
+
+      console.log("💬 Message to send to user:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ User interest notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ User interest notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
 
   useEffect(() => {
     let scrollTimeout;
@@ -425,14 +682,157 @@ const [postedUserPhoneNumber, setPostedUserPhoneNumber] = useState("");
   };
 
 
+  // Send property share notification to user via WhatsApp
+  const sendUserShareNotification = async (userPhone, property) => {
+    try {
+      const mobileNumber = String(userPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `🔗 PROPERTY SHARED
+👋 Hi There!
+
+✅ You've shared this property with your network
+🏠 Property: ${property.propertyName || 'Property Owner\'s Home'}
+📍 Location: ${property.location || 'N/A'}
+🆔 Rent ID: ${property.ppcId}
+
+💡 Share this link with friends and family who might be interested!
+
+Thank you for using Pondy property ! 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ User share notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ User share notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
+  // Send property share notification to owner via WhatsApp
+  const sendOwnerShareNotification = async (ownerPhone, userPhone, property) => {
+    try {
+      const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `🔗 PROPERTY SHARED
+👋 Hi Property Owner!
+
+✅ Your property has been shared by a user
+🏠 Property: ${property.propertyName || 'Your Home'}
+📍 Location: ${property.location || 'N/A'}
+👤 Shared by: ${userPhone}
+🆔 Rent ID: ${property.ppcId}
+
+💡 More visibility = More interested buyers/renters!
+
+Thank you for using Pondy property ! 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Owner share notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ Owner share notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
+  // Send favorite notification to user via WhatsApp
+  const sendUserFavoriteNotification = async (userPhone, property) => {
+    try {
+      const mobileNumber = String(userPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi There 👋
+
+✅ Your favorite the property has been submitted successfully!
+
+🆔 Rent ID: ${property.ppcId}
+📍 Property: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+👨‍💼 Owner: ${property.ownerName || 'Owner'}
+
+❤️ We'll notify the owner about your favorite.
+
+Thank you for using Pondy property 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ User favorite notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ User favorite notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
+  // Send favorite notification to owner via WhatsApp
+  const sendOwnerFavoriteNotification = async (ownerPhone, userPhone, property) => {
+    try {
+      const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi Owner 👋
+
+❤️ A user has favorited your property on Rent Pondy.
+
+Kindly contact to the user in the Pondy property app at your convenience.
+
+👤 Requested by: User
+📞 Contact Number: ${userPhone}
+
+Our team may also contact the user if required.
+
+Thank you for choosing Pondy property🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Owner favorite notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ Owner favorite notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
   const handleHeartAnimationClick = () => {
     setIsHeartClicked(true); // Only enable like once (you can toggle if you prefer)
     setTimeout(() => setStartFill(true), 600); // Wait for stroke animation to finish
   };
   const popupRef = useRef(null);
 
-  const toggleShareOptions = () => {
+  const toggleShareOptions = async () => {
     setShowShareOptions((prev) => !prev);
+    
+    // Send share notifications when share options are toggled (non-blocking)
+    if (!showShareOptions && propertyDetails && localStorage.getItem('phoneNumber')) {
+      const userPhone = localStorage.getItem('phoneNumber');
+      
+      // Send to user
+      await sendUserShareNotification(userPhone, propertyDetails);
+      
+      // Send to owner
+      if (propertyDetails.phoneNumber) {
+        await sendOwnerShareNotification(propertyDetails.phoneNumber, userPhone, propertyDetails);
+      }
+    }
   };
  const handleCopy = async () => {
     try {
@@ -627,6 +1027,12 @@ const fetchPropertyDetails = async (ppcId) => {
   }
 }, [ppcId]);
 
+// Set contact number from property details when they load
+useEffect(() => {
+  if (propertyDetails && propertyDetails.phoneNumber) {
+    setFinalContactNumber(propertyDetails.phoneNumber);
+  }
+}, [propertyDetails]);
 
 
 
@@ -718,6 +1124,84 @@ const storeUserViewedProperty = async (phoneNumber, ppcId) => {
 
 
 
+// Send offer notification to owner via WhatsApp
+const sendOwnerOfferNotification = async (ownerPhone, userPhone, offeredRent, property) => {
+  console.log("🔔 sendOwnerOfferNotification called with:", { ownerPhone, userPhone, offeredRent, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for owner:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hi Owner 👋
+
+💰 A user has made an offer on your property on Rent Pondy!
+
+Offer Details:
+💵 Offered Rent: ₹${offeredRent}/month
+🆔 Rent ID: ${property.ppcId}
+📍 Property: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+👤 User: User
+📞 Contact: ${userPhone}
+
+Please review the offer and respond at your earliest convenience.
+
+Thank you for using  Pondy property🙏`;
+
+      console.log("💬 Message to send to owner:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Owner WhatsApp response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ Owner offer notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send offer notification to user via WhatsApp
+const sendUserOfferNotification = async (userPhone, offeredRent, property) => {
+  console.log("🔔 sendUserOfferNotification called with:", { userPhone, offeredRent, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(userPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for user:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hi User 👋
+
+✅ Your offer has been submitted successfully!
+
+Offer Details:
+💵 Offered Rent: ₹${offeredRent}/month
+🆔 Rent ID: ${property.ppcId}
+📍 Property: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+👨‍💼 Owner: ${property.ownerName || 'Owner'}
+📞 Owner Contact: ${property.phoneNumber || 'N/A'}
+
+⏳ The owner will review your offer shortly.
+
+Thank you for using  Pondy property🙏`;
+
+      console.log("💬 Message to send to user:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ User WhatsApp response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ User offer notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
 const handleSubmit = async ({ price, ppcId }) => {
   const storedPhoneNumber = localStorage.getItem("phoneNumber");
 
@@ -733,11 +1217,44 @@ const handleSubmit = async ({ price, ppcId }) => {
       ppcId,
     });
 
-    const { message, status } = response.data;
+    console.log("✅ Full Offer Response:", response.data);
+    const { message, status, offer } = response.data;
+    console.log("Status:", status, "Message:", message);
 
-    if (status === "offerSaved") {
+    // Check for success conditions (multiple status possibilities)
+    const isSuccess = status === "offerSaved" || status === "offerUpdated" || message?.includes("successfully") || offer;
+
+    if (isSuccess) {
       setMessage("Offer saved successfully.");
       setPrice('');
+      
+      // Send offer notifications via WhatsApp (non-blocking)
+      console.log("📤 Sending offer notifications...");
+      console.log("Property Details:", propertyDetails);
+      console.log("Stored Phone:", storedPhoneNumber);
+      console.log("Price:", price);
+      
+      if (propertyDetails && storedPhoneNumber) {
+        try {
+          // Send to owner
+          if (propertyDetails.phoneNumber) {
+            console.log("📧 Sending to owner:", propertyDetails.phoneNumber);
+            const ownerResult = await sendOwnerOfferNotification(propertyDetails.phoneNumber, storedPhoneNumber, price, propertyDetails);
+            console.log("📧 Owner notification result:", ownerResult);
+          } else {
+            console.log("⚠️ Owner phone number not available");
+          }
+          
+          // Send to user
+          console.log("📧 Sending to user:", storedPhoneNumber);
+          const userResult = await sendUserOfferNotification(storedPhoneNumber, price, propertyDetails);
+          console.log("📧 User notification result:", userResult);
+        } catch (notifError) {
+          console.error("❌ Error sending notifications:", notifError);
+        }
+      } else {
+        console.log("⚠️ Property details or stored phone not available", { propertyDetails, storedPhoneNumber });
+      }
     } else if (status === "offerExists") {
       setMessage("An offer has already been made for this property.");
     } else {
@@ -746,6 +1263,7 @@ const handleSubmit = async ({ price, ppcId }) => {
   } catch (error) {
     const errMsg = error.response?.data?.message || "Error saving offer.";
     setMessage(errMsg);
+    console.error("❌ Offer submission error:", error);
   } finally {
     setPendingOfferData(null);
   }
@@ -771,8 +1289,18 @@ const handleSubmit = async ({ price, ppcId }) => {
 
 
   const handleIncreasePpcId = () => {
-    const nextPpcId = Number(ppcId) + 1;
-    navigate(`/detail/${nextPpcId}`); // navigate to new URL with increased ppcId
+    const { properties } = location.state || {};
+    
+    if (properties && properties.length > 0) {
+      // Find current property index
+      const currentIndex = properties.findIndex(p => p.ppcId === Number(ppcId));
+      
+      if (currentIndex !== -1 && currentIndex < properties.length - 1) {
+        // Get next property
+        const nextProperty = properties[currentIndex + 1];
+        navigate(`/detail/${nextProperty.ppcId}`, { state: { phoneNumber: localStorage.getItem('phoneNumber'), properties } });
+      }
+    }
     window.scrollTo(0, 0); // Scroll to top
   };
 
@@ -1026,58 +1554,116 @@ const scrollToContact = () => {
 };
 
 
+// Send contact view notification to owner via WhatsApp
+const sendOwnerContactViewNotification = async (ownerPhone, userPhone, userPhoneName, property) => {
+  console.log("🔔 sendOwnerContactViewNotification called with:", { ownerPhone, userPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for owner:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello Owner 👋
+
+Someone has viewed your contact details on Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👤 User Name: User
+📞 User Phone: ${userPhone}
+
+Greeting: They are interested in connecting with you about your property.
+
+Best regards,
+Pondy property Team`;
+
+      console.log("💬 Message to send to owner:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ Owner contact view notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ Owner contact view notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
+// Send contact view notification to user via WhatsApp
+const sendUserContactViewNotification = async (userPhone, ownerPhone, ownerName, property) => {
+  console.log("🔔 sendUserContactViewNotification called with:", { userPhone, ownerPhone, ppcId: property?.ppcId });
+  try {
+    const mobileNumber = String(userPhone).replace(/\D/g, "");
+    const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+    console.log("📱 WhatsApp number for user:", whatsappNumber);
+
+    if (whatsappNumber.length >= 12) {
+      const messageContent = `Hello User 👋
+
+You have successfully viewed the owner's contact details on Rent Pondy App!
+
+📋 Property Details:
+🆔 Rent ID: ${property.ppcId}
+👨‍💼 Owner Name: ${ownerName || 'Owner'}
+📞 Owner Phone: ${ownerPhone}
+
+Greeting: You can now reach out directly to the owner to discuss the property.
+
+Best regards,
+Rent Pondy Team`;
+
+      console.log("💬 Message to send to user:", messageContent);
+      const response = await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+        to: whatsappNumber,
+        message: messageContent
+      });
+      console.log("✅ User contact view notification response:", response.data);
+      return true;
+    }
+  } catch (error) {
+    console.log("⚠️ User contact view notification failed (non-blocking):", error.message);
+    console.error("Full error:", error);
+    return false;
+  }
+};
+
 const handleOwnerContactClick = async () => {
-  const storedPhoneNumber = localStorage.getItem("phoneNumber");
   setViewed(true);
   setTimeout(() => setViewed(false), 300);
 
-  try {
-    if (!storedPhoneNumber || !ppcId) {
-      setMessage("Phone number and Property ID are required.");
-      return;
-    }
-
-    // Make only the contact API call
-    const contactResponse = await axios.post(`${process.env.REACT_APP_API_URL}/contact`, {
-      phoneNumber: storedPhoneNumber,
-      ppcId,
-    });
-
-    const {
-      success,
-      setPpcId,
-      assignedPhoneNumber,
-      postedUserPhoneNumber,
-      views,
-      createdAt,
-      updatedAt,
-      contactLimitPerDay,
-      remainingContacts,
-      message: contactMessage,
-    } = contactResponse.data;
-
-    if (success) {
-      const finalNumber = setPpcId ? assignedPhoneNumber : postedUserPhoneNumber;
-      
-      setSetPpcId(setPpcId);
-      setAssignedPhoneNumber(assignedPhoneNumber);
-      setPostedUserPhoneNumber(postedUserPhoneNumber);
-      setFinalContactNumber(finalNumber);
-      setOwnerDetails({ views, createdAt, updatedAt });
-      setShowContactDetails(true);
-
-      setMessage(
-        `Contact shared. You have ${remainingContacts} / ${contactLimitPerDay} remaining today.`
-      );
-
-      setTimeout(scrollToContact, 100);
-    }
-  } catch (error) {
-    if (error?.response?.status === 429) {
-      const limit = error.response?.data?.contactLimitPerDay || 0;
-      setMessage(`Daily contact limit of ${limit} reached. Try again tomorrow.`);
+  // Simply toggle the contact details display without making any API call
+  setShowContactDetails(!showContactDetails);
+  
+  if (!showContactDetails) {
+    setTimeout(scrollToContact, 100);
+    
+    // Send contact view notifications via WhatsApp (non-blocking)
+    console.log("📤 Sending contact view notifications...");
+    const storedPhoneNumber = localStorage.getItem("phoneNumber");
+    
+    if (propertyDetails && storedPhoneNumber) {
+      try {
+        // Send to owner
+        if (propertyDetails.phoneNumber) {
+          console.log("📧 Sending to owner:", propertyDetails.phoneNumber);
+          const ownerResult = await sendOwnerContactViewNotification(propertyDetails.phoneNumber, storedPhoneNumber, storedPhoneNumber, propertyDetails);
+          console.log("📧 Owner notification result:", ownerResult);
+        } else {
+          console.log("⚠️ Owner phone number not available");
+        }
+        
+        // Send to user
+        console.log("📧 Sending to user:", storedPhoneNumber);
+        const userResult = await sendUserContactViewNotification(storedPhoneNumber, propertyDetails.phoneNumber, propertyDetails.ownerName, propertyDetails);
+        console.log("📧 User notification result:", userResult);
+      } catch (notifError) {
+        console.error("❌ Error sending contact view notifications:", notifError);
+      }
     } else {
-      setMessage("Failed to contact owner. Please try again.");
+      console.log("⚠️ Property details or stored phone not available", { propertyDetails, storedPhoneNumber });
     }
   }
 };
@@ -1108,6 +1694,29 @@ const handleInterestClick = async () => {
       setMessage("Interest sent successfully!");
       setInterestClicked(true);
       localStorage.setItem(`interestSent-${ppcId}`, JSON.stringify(true));
+      
+      // Send interest notifications via WhatsApp (non-blocking)
+      console.log("📤 Sending interest notifications...");
+      
+      if (propertyDetails && storedPhoneNumber) {
+        try {
+          // Send to owner
+          if (propertyDetails.phoneNumber) {
+            console.log("📧 Sending interest notification to owner:", propertyDetails.phoneNumber);
+            const ownerResult = await sendOwnerInterestNotification(propertyDetails.phoneNumber, storedPhoneNumber, propertyDetails);
+            console.log("📧 Owner interest notification result:", ownerResult);
+          } else {
+            console.log("⚠️ Owner phone number not available");
+          }
+          
+          // Send to user
+          console.log("📧 Sending interest notification to user:", storedPhoneNumber);
+          const userResult = await sendUserInterestNotification(storedPhoneNumber, propertyDetails.phoneNumber, propertyDetails.ownerName, propertyDetails);
+          console.log("📧 User interest notification result:", userResult);
+        } catch (notifError) {
+          console.error("❌ Error sending interest notifications:", notifError);
+        }
+      }
     } else if (status === "alreadySaved") {
       setMessage("Interest already recorded for this property.");
       setInterestClicked(true);
@@ -1297,6 +1906,17 @@ const handleHeartClick = async () => {
       setMessage("Favorite request sent.");
       setPostedUserPhoneNumber(postedUserPhoneNumber);
       localStorage.setItem(`isHeartClicked-${ppcId}`, "true");
+      
+      // Send favorite notifications via WhatsApp (non-blocking)
+      if (propertyDetails) {
+        // Send to user
+        await sendUserFavoriteNotification(storedPhoneNumber, propertyDetails);
+        
+        // Send to owner
+        if (propertyDetails.phoneNumber) {
+          await sendOwnerFavoriteNotification(propertyDetails.phoneNumber, storedPhoneNumber, propertyDetails);
+        }
+      }
     } else if (status === "favoriteRemoved") {
       setIsHeartClicked(false);
       setMessage("Your favorite was removed.");
@@ -1372,6 +1992,71 @@ const handleHeartClick = async () => {
     setShowPopup(true);
   };
 
+  // Send photo request notification to owner via WhatsApp
+  const sendOwnerPhotoRequestNotification = async (ownerPhone, userPhone, property) => {
+    try {
+      const mobileNumber = String(ownerPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi Owner 👋
+
+📸 A user has requested photos for your property on Rent Pondy.
+
+Kindly upload updated property photos in the Rent Pondy app at your convenience.
+
+👤 Requested by: User
+📞 Contact Number: ${userPhone}
+
+Our team may also contact you for photo verification, if required.
+
+Thank you for choosing Pondy Property 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ Owner photo request notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ Photo request notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
+  // Send photo request notification to user via WhatsApp
+  const sendUserPhotoRequestNotification = async (userPhone, property) => {
+    try {
+      const mobileNumber = String(userPhone).replace(/\D/g, "");
+      const whatsappNumber = mobileNumber.length === 10 ? `91${mobileNumber}` : mobileNumber;
+
+      if (whatsappNumber.length >= 12) {
+        const messageContent = `Hi There 👋
+
+✅ Your photo request has been submitted successfully!
+
+🆔 Rent ID: ${property.ppcId}
+📍 Property: ${property.location || 'N/A'}, ${property.area || 'N/A'}
+👨‍💼 Owner: ${property.ownerName || 'Owner'}
+
+📸 We'll notify the owner about your request.
+
+Thank you for using Pondy property 🙏`;
+
+        await axios.post(`${process.env.REACT_APP_API_URL}/send-message`, {
+          to: whatsappNumber,
+          message: messageContent
+        });
+        console.log("✅ User photo request notification sent");
+        return true;
+      }
+    } catch (error) {
+      console.log("⚠️ User photo request notification failed (non-blocking):", error.message);
+      return false;
+    }
+  };
+
   const confirmPhotoRequest = async () => {
     try {
       const response = await axios.post(`${process.env.REACT_APP_API_URL}/photo-request`, {
@@ -1382,6 +2067,17 @@ const handleHeartClick = async () => {
       setMessage("Photo request submitted successfully!");
       setPhotoRequested(true); // Update state
       localStorage.setItem(`photoRequested-${property.ppcId}`, JSON.stringify(true)); // Save to local storage
+      
+      // Send photo request notifications to both user and owner (non-blocking)
+      if (propertyDetails && userPhoneNumber) {
+        // Send to user
+        await sendUserPhotoRequestNotification(userPhoneNumber, propertyDetails);
+        
+        // Send to owner
+        if (propertyDetails.phoneNumber) {
+          await sendOwnerPhotoRequestNotification(propertyDetails.phoneNumber, userPhoneNumber, propertyDetails);
+        }
+      }
     } catch (error) {
       setMessage(error.response?.data?.message || "Failed to submit photo request.");
     } finally {
@@ -1597,7 +2293,7 @@ const currentUrl = `${window.location.origin}${location.pathname}`; // <- Works 
     </div>
   {/* </div> */}
 <div className="position-absolute bottom-0 start-50 translate-middle-x text-center mt-2" style={{ zIndex: 1050 , color:"white"}}>
-    {Math.min(currentIndex, images.length)}/{maxImages}
+    {currentIndex}/{images.length + videos.length}
   </div>
 </div>
        <span
@@ -1796,11 +2492,12 @@ paddingLeft:"10px"
         <form
   onSubmit={(e) => {
     e.preventDefault();
-    if (!price || !phoneNumber || !ppcId) {
+    const storedPhoneNumber = localStorage.getItem("phoneNumber");
+    if (!price || !storedPhoneNumber || !ppcId) {
       setMessage("Price, Phone number, and Property ID are required.");
       return;
     }
-    setPendingOfferData({ price, phoneNumber, ppcId });
+    setPendingOfferData({ price, phoneNumber: storedPhoneNumber, ppcId });
     setShowConfirmModal(true);
   }}
   className="d-flex mb-0"
@@ -1885,24 +2582,16 @@ return (
     borderRadius: "5px",
     width: "100%",
     cursor: "pointer",
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
+    whiteSpace: "normal",
+    overflow: "visible",
+    textOverflow: "unset",
+    wordBreak: "break-word",
   }}
-  title={
-    detail.value
-      ? typeof detail.value === "string"
-        ? detail.value
-        : JSON.stringify(detail.value)
-      : "N/A"
-  }
 >
   {detail.value
-    ? ["Country", "State", "City", "District", "Nagar", "Area", "Street Name", "Door Number", "pinCode", "location Coordinates"].includes(detail.label)
-      ? typeof detail.value === "string"
-        ? `${detail.value.slice(0, 8)}...`
-        : JSON.stringify(detail.value)
-      : detail.value
+    ? typeof detail.value === "string"
+      ? detail.value
+      : JSON.stringify(detail.value)
     : "N/A"}
 </p>
 
@@ -2073,7 +2762,31 @@ return (
         );
         
         console.log("Contact send response:", response.data);
-         window.location.href = `tel:${finalContactNumber}`;
+        
+        // Send call notifications via WhatsApp (non-blocking)
+        console.log("📤 Sending call notifications...");
+        
+        if (propertyDetails && storedPhoneNumber) {
+          try {
+            // Send to owner
+            if (propertyDetails.phoneNumber) {
+              console.log("📧 Sending call notification to owner:", propertyDetails.phoneNumber);
+              const ownerResult = await sendOwnerCallNotification(propertyDetails.phoneNumber, storedPhoneNumber, propertyDetails);
+              console.log("📧 Owner call notification result:", ownerResult);
+            } else {
+              console.log("⚠️ Owner phone number not available");
+            }
+            
+            // Send to user
+            console.log("📧 Sending call notification to user:", storedPhoneNumber);
+            const userResult = await sendUserCallNotification(storedPhoneNumber, propertyDetails.phoneNumber, propertyDetails.ownerName, propertyDetails);
+            console.log("📧 User call notification result:", userResult);
+          } catch (notifError) {
+            console.error("❌ Error sending call notifications:", notifError);
+          }
+        }
+        
+        window.location.href = `tel:${finalContactNumber}`;
       } catch (error) {
         console.error("Error recording contact:", error);
         // Still initiate the call even if recording fails
